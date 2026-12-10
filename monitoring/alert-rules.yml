@@ -1,0 +1,20 @@
+groups:
+  - name: axon_sales_runtime_alerts
+    rules:
+      - alert: AxonApiHighServerErrorRate
+        expr: sum(rate(axon_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: high
+        annotations:
+          summary: "High 5xx error rate on Axon Sales API"
+          description: "5xx error rate exceeded 0.05 req/s; inspect structured logs and DB readiness."
+
+      - alert: AxonDatabaseErrorsDetected
+        expr: increase(axon_db_errors_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database errors detected in Axon Sales API"
+          description: "Check MySQL container health, credentials rotation, and connection timeouts."
