@@ -17,6 +17,7 @@ Verifikasi otomatis dijalankan oleh `scripts/verify_deploy_policy.py` dan mengha
 - **Health & Readiness**: `/health` (liveness) dan `/ready` (validasi koneksi ke MySQL `classicmodels`).
 - **Structured Logs**: Setiap request mencatat JSON terstruktur (`request_id`, `method`, `path`, `status_code`, `duration_ms`) tanpa membocorkan kredensial atau stack trace SQL.
 - **Metrics & Alerting**: `/metrics` mengekspor metrik Prometheus (`axon_http_requests_total`, `axon_http_request_duration_seconds`, `axon_db_errors_total`) dengan rule alert di `monitoring/alert-rules.yml`.
+- **cAdvisor & Grafana**: `cadvisor` (`127.0.0.1:8080`) mengumpulkan metrik CPU, memori, dan jaringan per container yang di-scrape oleh Prometheus (`127.0.0.1:9090`), lalu divisualisasikan otomatis di Grafana (`127.0.0.1:3000`) melalui *provisioning as code* di `monitoring/grafana/`.
 - **Verifikasi Pasca-Deploy**: Jalankan `./scripts/operate_check.sh` untuk memverifikasi health, readiness, security headers, dan ketersediaan metrik ke `reports/operate/runtime-check.json`.
 
 ## 3. Runbook Insiden & Feedback Loop
