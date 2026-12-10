@@ -99,7 +99,7 @@ jobs:
           sha256sum /tmp/app-image.tar > reports/image/image.sha256
 
       - name: Container vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           input: /tmp/app-image.tar
           format: json
@@ -154,7 +154,7 @@ jobs:
           curl -fsSD - -o /dev/null http://127.0.0.1:8000/health
 
       - name: OWASP ZAP Passive Baseline DAST (local isolated target)
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: "http://127.0.0.1:8000"
           cmd_options: "-a"
