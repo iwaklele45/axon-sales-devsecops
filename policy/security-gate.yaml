@@ -1,0 +1,59 @@
+version: "1.0"
+project: "axon-sales-devsecops"
+branches:
+  staging: "develop"
+  production: "main"
+
+gates:
+  code:
+    secret_scan:
+      fail_on_findings: true
+      waiver_allowed: false
+    lint:
+      fail_on_errors: true
+      waiver_allowed: false
+
+  build:
+    sast:
+      fail_on_severity: ["HIGH", "CRITICAL"]
+      waiver_allowed: true
+    sca:
+      fail_on_severity_staging: ["CRITICAL"]
+      fail_on_severity_production: ["HIGH", "CRITICAL"]
+      waiver_allowed: true
+    sbom:
+      required: true
+      format: "CycloneDX"
+
+  test:
+    unit_and_integration:
+      min_pass_rate_percent: 100
+      waiver_allowed: false
+    container_image_scan:
+      fail_on_severity_staging: ["CRITICAL"]
+      fail_on_severity_production: ["HIGH", "CRITICAL"]
+      ignore_unfixed: false
+      waiver_allowed: true
+    dast_baseline:
+      required_on_staging: true
+      fail_on_risk: ["High"]
+      waiver_allowed: true
+
+  release:
+    require_image_digest: true
+    require_signature_staging: false
+    require_signature_production: true
+    require_provenance: true
+
+  deploy:
+    require_non_root: true
+    require_read_only_rootfs: true
+    require_drop_all_capabilities: true
+    forbid_docker_socket_mount: true
+    forbid_privileged: true
+
+waiver_policy:
+  max_duration_days_staging: 30
+  max_duration_days_production: 14
+  require_risk_owner: true
+  require_compensating_control: true

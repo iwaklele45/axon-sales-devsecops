@@ -1,0 +1,11 @@
+version: "1.0"
+waivers: []
+# Contoh entri waiver yang sah:
+# - id: "CVE-2025-0000"
+#   component: "example-package==1.0.0"
+#   environment: "staging"
+#   risk_owner: "Rafi Putra (Developer/Security)"
+#   reason: "Fungsi rentan tidak dipanggil oleh endpoint API manapun."
+#   compensating_control: "Input divalidasi ketat dengan Pydantic dan container berjalan non-root read-only."
+#   approved_at: "2026-12-10"
+#   expires_at: "2026-12-24"
