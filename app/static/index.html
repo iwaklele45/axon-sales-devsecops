@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axon Sales Analytics — DevSecOps Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Axon Sales Analytics</h1>
+        <p class="subtitle">Classic Models BI API &amp; Hardened Runtime Dashboard</p>
+      </div>
+      <div class="status-group" aria-live="polite">
+        <span id="env-badge" class="badge">env: loading...</span>
+        <span id="health-badge" class="badge badge-neutral">health: checking...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="kpi-heading" class="section">
+      <h2 id="kpi-heading">Sales KPI Overview</h2>
+      <div class="kpi-grid" id="kpi-grid">
+        <article class="kpi-card"><h3>Customers</h3><p id="kpi-customers">-</p></article>
+        <article class="kpi-card"><h3>Total Orders</h3><p id="kpi-orders">-</p></article>
+        <article class="kpi-card"><h3>Shipped Orders</h3><p id="kpi-shipped">-</p></article>
+        <article class="kpi-card"><h3>Total Payments</h3><p id="kpi-payments">-</p></article>
+        <article class="kpi-card"><h3>Products</h3><p id="kpi-products">-</p></article>
+        <article class="kpi-card"><h3>Product Lines</h3><p id="kpi-lines">-</p></article>
+      </div>
+    </section>
+
+    <section aria-labelledby="controls-heading" class="section controls-panel">
+      <h2 id="controls-heading">Interactive Filters</h2>
+      <form id="filter-form" class="filter-form">
+        <div class="field">
+          <label for="year-select">Payment Year</label>
+          <select id="year-select" name="year">
+            <option value="">All Years</option>
+            <option value="2003">2003</option>
+            <option value="2004">2004</option>
+            <option value="2005">2005</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="status-select">Order Status</label>
+          <select id="status-select" name="status">
+            <option value="On Hold">On Hold</option>
+            <option value="Shipped">Shipped</option>
+            <option value="In Process">In Process</option>
+            <option value="Disputed">Disputed</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary">Refresh Data</button>
+      </form>
+      <p id="error-banner" class="error-banner" role="alert" hidden></p>
+    </section>
+
+    <section class="grid-two section">
+      <div class="card">
+        <div tabindex="0" role="region" aria-labelledby="monthly-caption" class="table-wrapper">
+          <table class="data-table table-monthly">
+            <caption id="monthly-caption">Monthly Payments Breakdown</caption>
+            <thead>
+              <tr>
+                <th scope="col">Year</th>
+                <th scope="col">Month</th>
+                <th scope="col">Total Amount</th>
+                <th scope="col">Payments</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div tabindex="0" role="region" aria-labelledby="tiers-caption" class="table-wrapper">
+          <table class="data-table table-tiers">
+            <caption id="tiers-caption">Customer Credit Limit Tiers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tier</th>
+                <th scope="col">Customers</th>
+                <th scope="col">Avg Credit Limit</th>
+              </tr>
+            </thead>
+            <tbody id="tiers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section card">
+      <div tabindex="0" role="region" aria-labelledby="products-caption" class="table-wrapper">
+        <table class="data-table table-products">
+          <caption id="products-caption">Top 10 Products by Quantity Ordered</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Product Name</th>
+              <th scope="col">Product Line</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section card">
+      <div tabindex="0" role="region" aria-labelledby="orders-caption" class="table-wrapper">
+        <table class="data-table table-orders">
+          <caption id="orders-caption">Orders by Selected Status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Order #</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Order Date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Items</th>
+              <th scope="col">Total Price</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
