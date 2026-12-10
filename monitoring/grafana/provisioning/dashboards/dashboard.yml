@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Axon DevSecOps Dashboards"
+    orgId: 1
+    folder: "Axon DevSecOps"
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/dashboards
