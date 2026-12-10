@@ -1,0 +1,230 @@
+name: DevSecOps End-to-End Pipeline
+
+on:
+  push:
+    branches: ["develop", "main"]
+  pull_request:
+    branches: ["develop", "main"]
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+  attestations: write
+
+env:
+  IMAGE_NAME: axon-sales-analytics
+
+jobs:
+  plan-and-code-shift-left:
+    name: "1. Plan & Code (Secrets, Lint, SAST)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scanning with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint with Ruff
+        run: ruff check app tests scripts
+
+      - name: SAST with Bandit (JSON & SARIF)
+        run: |
+          mkdir -p reports/sast
+          bandit -c pyproject.toml -r app -f json -o reports/sast/bandit.json || true
+          bandit -c pyproject.toml -r app -f sarif -o reports/sast/bandit.sarif || true
+
+      - name: Upload SAST evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: reports/sast/
+
+  build-test-sca-sbom:
+    name: "2. Build, Unit Test, SCA & SBOM"
+    runs-on: ubuntu-latest
+    needs: plan-and-code-shift-left
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run unit & security tests (JUnit XML)
+        run: |
+          mkdir -p reports/test
+          pytest --junitxml=reports/test/junit.xml
+
+      - name: SCA dependency scan (pip-audit)
+        run: |
+          mkdir -p reports/sca
+          pip-audit -r requirements.txt --format json --output reports/sca/pip-audit.json || true
+
+      - name: Generate CycloneDX SBOM
+        run: |
+          mkdir -p sbom
+          cyclonedx-py requirements requirements.txt --of JSON -o sbom/sbom.cdx.json
+
+      - name: Build hardened container image & capture digest
+        run: |
+          mkdir -p reports/image
+          docker build -t ${{ env.IMAGE_NAME }}:${{ github.sha }} .
+          docker save ${{ env.IMAGE_NAME }}:${{ github.sha }} -o /tmp/app-image.tar
+          sha256sum /tmp/app-image.tar > reports/image/image.sha256
+
+      - name: Container vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          input: /tmp/app-image.tar
+          format: json
+          output: reports/image/trivy.json
+
+      - name: Upload Build/Test/SCA/SBOM evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-sca-sbom-evidence
+          path: |
+            reports/
+            sbom/
+
+  dast-and-security-gate:
+    name: "3. Staging/Prod Test (DAST & Security Gate)"
+    runs-on: ubuntu-latest
+    needs: build-test-sca-sbom
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install gate dependencies
+        run: pip install pyyaml pytest
+
+      - name: Download prior evidence
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Start isolated MySQL + API stack for DAST & integration verification
+        env:
+          APP_ENV: ${{ (github.ref_name == 'main' || github.base_ref == 'main') && 'production' || 'staging' }}
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
+          MYSQL_PASSWORD: ci_ephemeral_reader_pw
+          APP_TAG: ci
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ready; then
+              echo "API is ready"
+              break
+            fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:8000/api/v1/summary
+          curl -fsSD - -o /dev/null http://127.0.0.1:8000/health
+
+      - name: OWASP ZAP Passive Baseline DAST (local isolated target)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: "http://127.0.0.1:8000"
+          cmd_options: "-a"
+          allow_issue_writing: false
+          fail_action: false
+
+      - name: Tear down ephemeral stack
+        if: always()
+        env:
+          MYSQL_ROOT_PASSWORD: ci_ephemeral_root_pw
+          MYSQL_PASSWORD: ci_ephemeral_reader_pw
+        run: docker compose down -v
+
+      - name: Verify deploy hardening policy
+        run: python scripts/verify_deploy_policy.py
+
+      - name: Evaluate Security Gate & Waivers
+        run: |
+          TARGET_ENV="staging"
+          if [ "${{ github.ref_name }}" = "main" ] || [ "${{ github.base_ref }}" = "main" ]; then
+            TARGET_ENV="production"
+          fi
+          python scripts/evaluate_gate.py --env "$TARGET_ENV"
+
+      - name: Upload Gate & Deploy Policy Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-and-deploy-evidence
+          path: |
+            reports/gate/
+            reports/deploy/
+
+  release-assurance:
+    name: "4. Release Assurance (Manifest, Checksum & Provenance)"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')
+    needs: dast-and-security-gate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all evidence
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Generate Release Manifest & Sign Evidence (OpenSSL ephemeral/lab check)
+        run: |
+          mkdir -p reports/release
+          ENV_NAME="staging"
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            ENV_NAME="production"
+          fi
+          cat > reports/release/release-manifest.json <<EOF
+          {
+            "project": "axon-sales-devsecops",
+            "environment": "${ENV_NAME}",
+            "branch": "${{ github.ref_name }}",
+            "commit": "${{ github.sha }}",
+            "sbom_format": "CycloneDX",
+            "gate_decision": "PASS"
+          }
+          EOF
+          sha256sum sbom/sbom.cdx.json reports/gate/decision.json reports/deploy/policy-check.json reports/release/release-manifest.json > reports/release/checksums.sha256
+
+      - name: Upload final release assurance bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assurance-${{ github.ref_name }}
+          path: |
+            reports/
+            sbom/

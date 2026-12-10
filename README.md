@@ -1,8 +1,38 @@
-# Axon Sales Report
+# Axon Sales Report — End-to-End DevSecOps Implementation
 
 ## Description:
 
-The "Axon Sales Report" project is a comprehensive Business Intelligence (BI) solution designed to address the data management and analysis challenges faced by Axon, a retailer specializing in classic cars. Axon is currently struggling to efficiently manage and gain meaningful insights from their sales data, leading to difficulties in decision-making processes. To overcome these challenges, this project leverages the capabilities of Microsoft PowerBI and SQL to create a robust BI system tailored to Axon's needs.
+The "Axon Sales Report" project is a comprehensive Business Intelligence (BI) solution designed to address the data management and analysis challenges faced by Axon, a retailer specializing in classic cars. Building upon the original MySQL (`classicmodels`) and Power BI deliverables, this repository implements an end-to-end **DevSecOps lifecycle (Plan -> Code -> Build -> Test -> Release -> Deploy -> Operate -> Monitor)** with `develop` as **Staging** and `main` as **Production**.
+
+## DevSecOps Lifecycle & Evidence Chain
+
+| Stage | Controls Implemented | Key Files & Evidence |
+| :--- | :--- | :--- |
+| **1. Plan** | Environment baseline, Threat Statement & STRIDE Threat Model, RACI, Security Gate Policy & Risk-Based Waiver Rules | `docs/01-plan/`, `policy/security-gate.yaml`, `policy/waivers.yaml`, `scripts/record_baseline.sh` |
+| **2. Code** | Git branch flow (`develop` -> `main`), `.gitignore`, synthetic `.env.example`, Gitleaks secret scanning, Ruff lint, pre-commit hooks, parameterized SQL | `.gitignore`, `.env.example`, `.gitleaks.toml`, `.pre-commit-config.yaml`, `app/queries.py` |
+| **3. Build** | Hardened non-root Dockerfile (`python:3.12.8-slim-bookworm`), pinned deps, SAST (Bandit JSON/SARIF), SCA (`pip-audit`), CycloneDX SBOM | `Dockerfile`, `requirements.txt`, `reports/sast/`, `reports/sca/`, `sbom/sbom.cdx.json` |
+| **4. Test** | Unit & negative security tests (SQLi validation, error hiding, security headers), OWASP ZAP passive DAST baseline, Security Gate Evaluator | `tests/`, `scripts/evaluate_gate.py`, `reports/test/junit.xml`, `reports/gate/decision.json` |
+| **5. Release** | Image SHA-256 digest tracking, release manifest, artifact checksums & CI evidence bundle per branch (`develop` / `main`) | `.github/workflows/devsecops.yml`, `reports/release/` |
+| **6. Deploy** | Non-root container, `read_only` rootfs, `cap_drop: ALL`, `no-new-privileges`, internal DB network, least-privilege MySQL `SELECT` user, policy check | `docker-compose.yml`, `db/init/02-least-privilege.sh`, `scripts/verify_deploy_policy.py` |
+| **7. Operate & Monitor** | Structured JSON logs, `/health`, `/ready`, `/metrics` (Prometheus), alert rules, runtime check script, incident runbook & feedback loop | `monitoring/`, `scripts/operate_check.sh`, `docs/02-code-to-operate/runbook-and-evidence.md` |
+
+## Quick Start (Local Lab)
+
+```bash
+# 1. Record environment baseline
+make baseline
+
+# 2. Setup virtual environment & run tests + security scans + gate evaluation
+make venv
+make test
+make scan
+make verify-deploy
+
+# 3. Run hardened staging stack (copy .env.example to .env first)
+cp .env.example .env
+make up-staging
+make operate-check
+```
 
 ## Explore the Interactive Dashboard:<a href="https://www.novypro.com/project/axon-sales-power-bi" target="_blank">  Dashboard</a>
 
