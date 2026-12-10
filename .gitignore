@@ -1,0 +1,26 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+keys/
+*.pem
+*.key
+
+# Evidence & runtime artifacts (generated locally/CI, never web-published)
+reports/
+sbom/
+logs/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/

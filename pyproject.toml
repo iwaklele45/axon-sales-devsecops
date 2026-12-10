@@ -1,0 +1,27 @@
+[project]
+name = "axon-sales-analytics"
+version = "0.1.0"
+description = "Containerized Axon Sales Analytics API & Dashboard with end-to-end DevSecOps controls"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["app", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "S", "B", "UP"]
+ignore = ["S101"] # Allow assert in pytest
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.bandit]
+targets = ["app"]
+exclude_dirs = ["tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
