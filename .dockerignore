@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+keys/
+reports/
+sbom/
+logs/
+docs/
+tests/
+.venv/
+__pycache__/
+*.py[cod]
+*.pbix
+*.pptx
+.DS_Store
