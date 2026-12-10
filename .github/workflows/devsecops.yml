@@ -130,10 +130,16 @@ jobs:
       - name: Install gate dependencies
         run: pip install pyyaml pytest
 
-      - name: Download prior evidence
+      - name: Download SAST evidence
         uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: sast-reports
+          path: reports/sast
+
+      - name: Download Build, Test, SCA & SBOM evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: build-sca-sbom-evidence
 
       - name: Start isolated MySQL + API stack for DAST & integration verification
         env:
@@ -197,10 +203,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download all evidence
+      - name: Download SAST evidence
         uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: sast-reports
+          path: reports/sast
+
+      - name: Download Build, Test, SCA & SBOM evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: build-sca-sbom-evidence
+
+      - name: Download Gate & Deploy Policy evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: gate-and-deploy-evidence
+          path: reports
 
       - name: Generate Release Manifest & Sign Evidence (OpenSSL ephemeral/lab check)
         run: |

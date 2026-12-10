@@ -1,4 +1,4 @@
-FROM python:3.12.8-slim-bookworm
+FROM python:3.12-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv/app
 
-RUN groupadd --gid 10001 appuser && \
-    useradd --uid 10001 --gid appuser --shell /usr/sbin/nologin --create-home appuser
+RUN addgroup -g 10001 -S appuser && \
+    adduser -u 10001 -S appuser -G appuser -s /sbin/nologin
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
