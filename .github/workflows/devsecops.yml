@@ -250,7 +250,11 @@ jobs:
 
       - name: Verify deploy hardening policy (static + live container)
         run: |
-          CONTAINER_ID="$(docker compose ps -q api)"
+          CONTAINER_ID="$(docker ps -q --filter label=com.docker.compose.service=api)"
+          if [ -z "${CONTAINER_ID}" ]; then
+            echo "::error::API container not found; cannot verify runtime hardening."
+            exit 1
+          fi
           python scripts/verify_deploy_policy.py --container-id "${CONTAINER_ID}"
 
       - name: Tear down ephemeral stack
