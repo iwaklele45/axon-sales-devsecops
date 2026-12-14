@@ -10,20 +10,31 @@ Dokumen ini mencatat baseline lingkungan pengembangan, staging, dan production s
 | `develop` | **Staging** | Integrasi, DAST lokal/staging, verifikasi SBOM & policy | PR terverifikasi ke `main` (review + seluruh gate lulus / waiver valid) |
 | `main` | **Production** | Rilis stabil dengan image ter-sign, provenance, & runtime hardening | Protected branch, deploy hanya dari artefak terverifikasi |
 
-## 2. Inventaris Baseline Tool (Dicatat Sebelum Eksperimen)
+## 2. Inventaris Baseline Tool
 
-| Komponen | Versi Teramati (Lokal) | Keterangan |
+Nilai aktual direkam otomatis oleh `scripts/record_baseline.sh` ke `reports/baseline/environment.json` pada setiap pipeline run. Tabel berikut adalah target baseline, bukan versi yang di-hardcode.
+
+| Komponen | Target Baseline | Keterangan |
 | :--- | :--- | :--- |
-| OS Host | macOS (Apple Silicon / Darwin) | Host pengembangan lokal |
-| Git | `git` (`/opt/homebrew/bin/git`) | Version control & branch workflow |
-| Docker Engine CLI | `29.10.0` | Container runtime & build |
-| Docker Compose | `/usr/local/bin/docker-compose` | Orkestrasi multi-container (`api` + `db` + `monitoring`) |
-| Python | `3.15.2` / CI target `3.12-slim` | Runtime aplikasi FastAPI & test suite |
+| OS host | Linux (lokal) / `ubuntu-latest` (CI) | Pipeline berjalan di GitHub-hosted runner |
+| Git | Versi terpasang di host/runner | Direkam oleh `record_baseline.sh` |
+| Docker Engine | Versi terpasang di host/runner | Direkam, termasuk `docker info` security options |
+| Docker Compose | Compose v2 (`docker compose`) | Orkestrasi `api` + `db` + `monitoring` |
+| Python | **3.12** | Disamakan antara CI (`setup-python`), image (`python:3.12-alpine`), dan venv lokal |
 
-> Untuk merekam snapshot lengkap termasuk `docker info --format '{{json .SecurityOptions}}'` pada sesi eksekusi aktual, jalankan `make baseline` (atau `./scripts/record_baseline.sh`) yang menyimpan output ke `reports/baseline/environment.json`.
+Untuk merekam snapshot lengkap pada sesi eksekusi aktual:
+
+```bash
+make baseline
+# atau
+./scripts/record_baseline.sh
+```
+
+File hasil (`reports/baseline/environment.json`) diunggah sebagai bagian dari artifact `plan-code-evidence` di setiap run CI.
 
 ## 3. Batasan Etika & Legalitas Lab
 
 - Seluruh pengujian keamanan dinamis (DAST) dan uji simulasi hanya dijalankan terhadap target lokal / staging milik sendiri (`http://localhost:8000` atau container jaringan terisolasi).
 - Kredensial pada konfigurasi contoh bersifat sintetis khusus lab; kredensial nyata tidak boleh disimpan di repositori Git.
 - Direktori `reports/`, `sbom/`, dan `keys/` tidak dipublikasikan sebagai web root aplikasi.
+- Port aplikasi dipublikasikan hanya ke `127.0.0.1`, dan jaringan database bersifat `internal`.

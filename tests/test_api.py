@@ -248,3 +248,16 @@ def test_metrics_endpoint_exposes_prometheus_format() -> None:
     res = client.get("/metrics")
     assert res.status_code == 200
     assert "axon_http_requests_total" in res.text
+
+
+def test_request_id_is_validated_before_being_trusted() -> None:
+    client = TestClient(app)
+
+    spoofed = "bad id with spaces"
+    res = client.get("/health", headers={"X-Request-ID": spoofed})
+    assert res.headers["X-Request-ID"] != spoofed
+    assert len(res.headers["X-Request-ID"]) == 36
+
+    trusted = "abc-123"
+    res = client.get("/health", headers={"X-Request-ID": trusted})
+    assert res.headers["X-Request-ID"] == trusted

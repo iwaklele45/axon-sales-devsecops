@@ -1,4 +1,4 @@
-version: "1.0"
+version: "1.1"
 project: "axon-sales-devsecops"
 branches:
   staging: "develop"
@@ -18,8 +18,9 @@ gates:
       fail_on_severity: ["HIGH", "CRITICAL"]
       waiver_allowed: true
     sca:
-      fail_on_severity_staging: ["CRITICAL"]
-      fail_on_severity_production: ["HIGH", "CRITICAL"]
+      # pip-audit does not emit CVSS severity, so the gate fails closed on any
+      # unwaived advisory. Waivers are time-bound and require an owner.
+      fail_on_any_vuln: true
       waiver_allowed: true
     sbom:
       required: true
@@ -36,6 +37,7 @@ gates:
       waiver_allowed: true
     dast_baseline:
       required_on_staging: true
+      required_on_production: true
       fail_on_risk: ["High"]
       waiver_allowed: true
 
@@ -44,6 +46,7 @@ gates:
     require_signature_staging: false
     require_signature_production: true
     require_provenance: true
+    require_checksums: true
 
   deploy:
     require_non_root: true
@@ -51,6 +54,7 @@ gates:
     require_drop_all_capabilities: true
     forbid_docker_socket_mount: true
     forbid_privileged: true
+    forbid_host_namespaces: true
 
 waiver_policy:
   max_duration_days_staging: 30

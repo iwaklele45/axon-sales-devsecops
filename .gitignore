@@ -10,6 +10,13 @@ keys/
 reports/
 sbom/
 logs/
+evidence/
+app-image.tar
+
+# Test & coverage artifacts
+.coverage
+coverage.xml
+htmlcov/
 
 # Python
 .venv/

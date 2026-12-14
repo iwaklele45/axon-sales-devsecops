@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import time
 import uuid
 from enum import Enum
@@ -17,6 +18,7 @@ from pymysql import MySQLError
 from app import queries
 from app.config import Settings, get_settings
 from app.db import DatabaseClient
+from app.ratelimit import SlidingWindowLimiter
 
 logger = logging.getLogger("axon_sales")
 if not logger.handlers:
@@ -42,6 +44,7 @@ DB_ERROR_COUNT = Counter(
 )
 
 STATIC_DIR = Path(__file__).parent / "static"
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 
 
 class OrderStatus(str, Enum):
@@ -85,6 +88,7 @@ def get_db(settings: Annotated[Settings, Depends(get_settings)]) -> DatabaseClie
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
+    limiter = SlidingWindowLimiter(settings.rate_limit_per_minute)
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -97,12 +101,27 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def security_and_observability_middleware(request: Request, call_next: Any) -> Response:
-        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        incoming_id = request.headers.get("X-Request-ID", "")
+        request_id = incoming_id if REQUEST_ID_PATTERN.match(incoming_id) else str(uuid.uuid4())
         start = time.perf_counter()
         status_code = 500
         try:
-            response = await call_next(request)
-            status_code = response.status_code
+            if request.url.path.startswith("/api/"):
+                client_key = request.client.host if request.client else "unknown"
+                allowed, retry_after = limiter.allow(client_key)
+                if not allowed:
+                    status_code = 429
+                    response: Response = JSONResponse(
+                        status_code=429,
+                        content={"detail": "Too many requests"},
+                        headers={"Retry-After": str(retry_after)},
+                    )
+                else:
+                    response = await call_next(request)
+                    status_code = response.status_code
+            else:
+                response = await call_next(request)
+                status_code = response.status_code
         finally:
             duration = time.perf_counter() - start
             path = request.url.path
