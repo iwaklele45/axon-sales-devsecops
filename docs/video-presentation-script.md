@@ -18,6 +18,7 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
 ## 2. Checklist Persiapan Sebelum Rekam
 
 1. Pastikan perubahan terbaru sudah di-push dan workflow **DevSecOps End-to-End Pipeline** hijau di GitHub Actions.
+   Untuk menjalankan pipeline tanpa PR, gunakan tombol **Run workflow** (`workflow_dispatch`) pada branch `develop`.
 2. Nyalakan stack:
    ```bash
    cp .env.example .env      # isi password lokal

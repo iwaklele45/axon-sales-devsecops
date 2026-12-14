@@ -5,6 +5,7 @@ on:
     branches: ["develop", "main"]
   pull_request:
     branches: ["develop", "main"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -146,7 +147,7 @@ jobs:
 
       - name: Publish image to GHCR and capture digest
         id: publish
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request' && (github.ref_name == 'develop' || github.ref_name == 'main')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -318,7 +319,7 @@ jobs:
     name: "4. Release Assurance (Sign, Provenance, Manifest & Checksums)"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')
+    if: github.event_name != 'pull_request' && (github.ref_name == 'develop' || github.ref_name == 'main')
     needs: [build-test-sca-sbom, dast-and-security-gate]
     steps:
       - name: Checkout repository
