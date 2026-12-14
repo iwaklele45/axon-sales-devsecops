@@ -1,0 +1,33 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+keys/
+*.pem
+*.key
+
+# Evidence & runtime artifacts (generated locally/CI, never web-published)
+reports/
+sbom/
+logs/
+evidence/
+app-image.tar
+
+# Test & coverage artifacts
+.coverage
+coverage.xml
+htmlcov/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
