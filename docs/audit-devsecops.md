@@ -6,6 +6,8 @@
 **Ruang lingkup:** 8 tahap siklus DevSecOps (Plan → Code → Build → Test → Release → Deploy → Operate → Monitor) + kesesuaian dengan policy internal.
 
 > Dokumen ini **tidak mengubah kode apa pun**. Semua temuan di bawah berasal dari pembacaan source, konfigurasi, riwayat CI, dan artifact run publik.
+>
+> **Catatan:** referensi `file:line` merujuk pada commit `86a1f1e` (kondisi sebelum perbaikan). Perubahan tindak lanjut dijelaskan pada Bagian 7.
 
 ---
 

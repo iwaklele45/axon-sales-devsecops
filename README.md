@@ -45,7 +45,9 @@ make venv
 make test
 make scan
 
-# 4. Strict gate (fails on missing evidence, same behaviour as CI)
+# 4. Strict gate (same behaviour as CI: missing evidence fails).
+#    Locally, run this after producing every report; `make scan` above is the
+#    developer-mode shortcut that marks missing evidence as SKIPPED.
 make gate
 
 # 5. Deploy hardening check
