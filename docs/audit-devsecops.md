@@ -651,7 +651,7 @@ SBOM yang tidak memuat paket OS (musl, openssl, zlib di Alpine) tidak bisa dipak
 - CVE pada `openssl` di Alpine diumumkan. SBOM tidak menyebutkannya, jadi tim harus scan ulang image alih-alih query SBOM.
 - Rebuild 3 bulan kemudian menghasilkan image berbeda tanpa ada perubahan commit.
 
-**Perbaikan:** gunakan `trivy image --format cyclonedx` untuk SBOM level image (mencakup OS + Python), atau gabungkan dua SBOM. Pin base image dengan digest (`python:3.12-alpine@sha256:...`) dan update otomatis via Dependabot.
+**Perbaikan:** gunakan `trivy image --format cyclonedx` untuk SBOM level image (mencakup OS + Python), atau gabungkan dua SBOM. Pin base image dengan digest (`python:3.12-alpine@sha256:...`) dan perbarui secara manual saat diperlukan.
 
 **Kriteria lulus:** `jq '.components[].name' sbom.cdx.json` memuat paket OS, bukan hanya `fastapi`, `pymysql`, dst.
 
