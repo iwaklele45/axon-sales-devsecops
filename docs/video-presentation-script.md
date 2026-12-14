@@ -8,8 +8,8 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
 
 | Anggota | Peran Presentasi | Tahap | Fokus Utama & Bukti | Estimasi |
 | :--- | :--- | :--- | :--- | :---: |
-| **Orang 1** | Security Architect & Developer | Intro + Plan & Code | Threat modeling, policy gate, shift-left, secure coding | ~2,5 menit |
-| **Orang 2** | CI & AppSec Engineer | Build & Test | Gitleaks, Ruff, Bandit, pytest + coverage, pip-audit, SBOM, Trivy, ZAP | ~2,5 menit |
+| **Orang 1** | Security Architect & Developer | Intro + Plan & Code | Threat modeling, policy gate, shift-left, secure coding & BI UI | ~2,5 menit |
+| **Orang 2** | CI & AppSec Engineer | Build & Test | Gitleaks, Ruff (`S608`), Bandit, 36 pytest + coverage, `pip-audit`, dual SBOM, Trivy, ZAP | ~2,5 menit |
 | **Orang 3** | Release & Platform Engineer | Release & Deploy | Gate evaluator, GHCR digest, cosign, provenance, manifest, policy admission | ~2,5 menit |
 | **Orang 4** | SRE / SecOps | Operate, Monitor & Closing | Runtime check, rate limit, Prometheus, cAdvisor, Grafana, feedback loop | ~2,5 menit |
 
@@ -19,14 +19,16 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
 
 1. Pastikan perubahan terbaru sudah di-push dan workflow **DevSecOps End-to-End Pipeline** hijau di GitHub Actions.
    Untuk menjalankan pipeline tanpa PR, gunakan tombol **Run workflow** (`workflow_dispatch`) pada branch `develop`.
-2. Nyalakan stack:
+2. Sinkronkan environment lokal & nyalakan stack:
    ```bash
    make env                  # membuat .env dengan password acak
+   cp .env.example .env      # isi password lokal
+   make venv                 # pastikan pytest-cov & dev tools terbaru terpasang
    make up-monitoring
    make operate-check
    ```
 3. Buka tab browser:
-   - `http://127.0.0.1:8000` — dashboard AXON
+   - `http://127.0.0.1:8000` — dashboard AXON Classical Cars (3 tab laporan)
    - `http://127.0.0.1:9090/targets` — Prometheus
    - `http://127.0.0.1:3000` — Grafana
 4. Buka file: `README.md`, `docs/evidence.md`, `policy/security-gate.yaml`, `.github/workflows/devsecops.yml`.
@@ -41,7 +43,7 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
 > **Aksi Layar**: tampilkan diagram 8 tahap, sorot **Plan** dan **Code**.
 
 **Pembuka:**
-> "Halo, kami dari kelompok **AXON Sales Analytics**. Repositori awal proyek ini hanya berisi file SQL dan Power BI. Kami mengubahnya menjadi aplikasi web analytics **FastAPI + MySQL** yang seluruh siklus pengembangannya menerapkan tiga prinsip: **Security as Code**, **Evidence as Product**, dan **umpan balik berkelanjutan**."
+> "Halo, kami dari kelompok **AXON Sales Analytics**. Repositori awal proyek ini hanya berisi file SQL dan Power BI. Kami mengubahnya menjadi aplikasi dashboard web **AXON Classical Cars : Analysis Report** berbasis **FastAPI + MySQL** (dengan 3 halaman laporan interaktif) yang seluruh siklus pengembangannya menerapkan tiga prinsip: **Security as Code**, **Evidence as Product**, dan **umpan balik berkelanjutan**."
 
 **Plan:**
 > "Di tahap Plan kami menetapkan baseline lingkungan, threat model STRIDE, RACI, dan aturan kelulusan rilis sebagai kode di `policy/security-gate.yaml`. Ada tiga keputusan penting:
@@ -50,38 +52,51 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
 > 3. **Staging vs production**: `develop` hanya memblokir CVE image `CRITICAL`, sedangkan `main` memblokir `HIGH` dan `CRITICAL` serta mewajibkan signature."
 
 **Code:**
-> "Di tahap Code, `.gitignore` memblokir `.env`, Gitleaks memindai secret, Ruff menjaga kualitas, dan pre-commit menjalankan pemeriksaan yang sama sebelum commit. Di aplikasi, semua query memakai parameter binding `%s`, output DOM memakai `textContent` tanpa `innerHTML`, `X-Request-ID` dari client divalidasi sebelum dipercaya, dan endpoint `/api/*` dibatasi rate limit."
+> "Di tahap Code, `.gitignore` memblokir `.env`, Gitleaks memindai secret, Ruff menjaga kualitas, dan pre-commit menjalankan pemeriksaan yang sama sebelum commit. Di aplikasi (`app/queries.py`, `app/main.py`, `app/static/app.js`):
+> - Seluruh query BI dan filter (`Year`, `Continent`, `Country`, `Product Line`) memakai SQL statis dengan parameter binding `%s` dan validasi enum/regex di FastAPI.
+> - Dashboard 3 tab dan grafik SVG dirender aman di DOM memakai `createElement` / `createElementNS` dan `textContent` tanpa `innerHTML` maupun inline script/style sehingga lolos CSP ketat (`script-src 'self'; style-src 'self'`).
+> - Header `X-Request-ID` dari client divalidasi regex sebelum dipercaya, dan seluruh endpoint `/api/*` dilindungi rate limit di `app/ratelimit.py`."
 
-> **Aksi Layar**: buka `app/queries.py`, `app/main.py`, `app/ratelimit.py`.
+> **Aksi Layar**: buka `app/queries.py`, `app/main.py`, `app/ratelimit.py`, dan `app/static/app.js`.
 
 ---
 
-### Orang 2 — BUILD & TEST
+### Orang 2 — BUILD & TEST *(Peran Kamu)*
 
-> **Aksi Layar**: buka GitHub Actions, tunjukkan Job 1 dan Job 2.
+> **Aksi Layar**:
+> 1. Tampilkan diagram 8 tahap (sorot **Build** & **Test**), lalu buka **GitHub Actions** pada workflow `DevSecOps End-to-End Pipeline` (`.github/workflows/devsecops.yml`).
+> 2. Tunjukkan **Job 1 (`1. Plan & Code`)**, **Job 2 (`2. Build, Unit Test, SCA & SBOM`)**, dan langkah DAST di **Job 3 (`3. Staging/Prod Test`)**.
 
-**Build:**
-> "Job 1 menjalankan Gitleaks, Ruff, Bandit, dan merekam baseline environment. Job 2 menjalankan test dengan coverage, `pip-audit`, dan membuat dua SBOM: dependency Python dan image container. Image dibangun dari base image yang **di-pin dengan digest**, berjalan sebagai non-root, lalu dipindai Trivy."
+**Build (Job 1 & Job 2):**
+> "Saya memegang tahap **Build** dan **Test**, yang seluruh pemeriksaannya berjalan otomatis di GitHub Actions dan menghasilkan artefak bukti (*Evidence as Product*).
+> Di **Job 1** dan **Job 2**:
+> 1. **Secret Scan, Lint & SAST**: **Gitleaks** memindai riwayat commit (`reports/secret/gitleaks.json`), **Ruff** mengecek kualitas & keamanan kode (`reports/lint/ruff.json`), dan **Bandit** melakukan *Static Application Security Testing* ke `reports/sast/bandit.json` dan `.sarif`.
+> 2. **Hardened Container & Digest Pinning**: `Dockerfile` membangun image dari base image `python:3.12-alpine` yang **sudah di-pin SHA-256 digest-nya**, berjalan sebagai user non-root `UID 10001`, serta menonaktifkan header server Uvicorn (`--no-server-header`). Image diekspor sebagai `app-image.tar` agar artifak yang diuji di tahap berikutnya adalah bit-for-bit image yang sama."
 
-**Test:**
-> "Ada dua hal yang membedakan implementasi ini:
-> 1. **DAST menjadi gate.** ZAP dijalankan terhadap stack yang hidup, report-nya disimpan ke `reports/dast/zap.json`, dan `evaluate_gate.py` memblokir alert `High`. Jadi `fail_action: false` di ZAP bukan berarti temuan diabaikan — keputusan tetap diambil oleh gate.
-> 2. **Semua gate tercatat di satu file.** `reports/gate/decision.json` memuat sembilan gate: secret, lint, SAST, SCA, SBOM, unit test, Trivy, DAST, dan deploy hardening. Kalau salah satu report hilang, statusnya `MISSING` dan hasilnya `FAIL`."
+**Test (Unit/Security Test, SCA, Dual SBOM, Trivy, DAST & Studi Kasus Nyata):**
+> "Masuk ke tahap **Test**, ada beberapa lapisan verifikasi yang kami terapkan:
+> 1. **Unit & Security Test + Coverage Gate**: `pytest` menjalankan **36 pengujian** (`tests/test_api.py`, `tests/test_queries.py`, `tests/test_policy_gate.py`, `tests/test_deploy_policy.py`, `tests/test_ratelimit.py`, `tests/test_release.py`) — termasuk menguji 3 endpoint laporan BI baru (`/api/v1/report/overview`, `/products`, `/growth`), penolakan input SQLi/invalid `Continent` (`422`), validasi `X-Request-ID`, dan rate limiter — dengan batas minimum coverage **75%** (`reports/test/junit.xml` & `reports/coverage/coverage.xml`).
+> 2. **SCA & Dual SBOM**: `pip-audit` memindai `requirements.txt` (`reports/sca/pip-audit.json`), `cyclonedx-py` membuat SBOM dependency Python (`sbom/sbom.cdx.json`), dan **Trivy** menghasilkan SBOM level container (`sbom/sbom-image.cdx.json`) sekaligus memindai kerentanan OS/library pada `app-image.tar` (`reports/image/trivy.json`).
+> 3. **DAST menjadi bagian dari Security Gate**: Di Job 3, pipeline memuat `app-image.tar` yang sama persis (`docker load -i app-image.tar`), menyalakan API + MySQL, lalu menjalankan **OWASP ZAP Passive Baseline** (`reports/dast/zap.json`) terhadap aplikasi dan dashboard 3 halaman yang sedang hidup. `fail_action: false` pada ZAP sengaja dipakai agar keputusan akhir tetap terpusat di `evaluate_gate.py`, yang menilai **9 gate** sekaligus dalam `reports/gate/decision.json`.
+>
+> Sebagai bukti bahwa gate ini bekerja nyata, selama pengembangan: Ruff `S608` sempat memperingatkan pola string concatenation saat kami menambah filter query laporan baru sehingga langsung kami refactor ke query statis `(%s IS NULL OR ...)`; `pip-audit` sempat memblokir kerentanan `fastapi`/`starlette` sehingga kami upgrade ke `fastapi==0.166.0`; dan Trivy sempat mendeteksi 9 CVE `CRITICAL` pada image Debian sehingga kami bermigrasi ke `python:3.12-alpine` sampai nol temuan."
+
+> **Aksi Layar (Demo Terminal)**: jalankan perintah berikut untuk menunjukkan output lokal `pytest`, `ruff`, `bandit`, `pip-audit`, `cyclonedx-py`, dan `decision.json`.
 
 **Demo:**
 ```bash
 make test
 make scan
-python - <<'PY'
+.venv/bin/python - <<'PY'
 import json
 d = json.load(open("reports/gate/decision.json"))
-print(d["overall_status"])
+print("overall_status:", d["overall_status"])
 for c in d["checks"]:
-    print(c["gate"], c["status"])
+    print(c["gate"], "->", c["status"])
 PY
 ```
 
-> "Perhatikan: `make scan` memakai mode developer `--allow-missing` agar cepat di lokal. Di CI, `evaluate_gate.py` dipanggil tanpa flag itu, sehingga tidak ada gate yang boleh hilang."
+> "Perhatikan: `make scan` memakai flag developer `--allow-missing` agar cepat di lokal ketika Trivy atau ZAP belum dijalankan. Di CI maupun lewat `make gate`, `evaluate_gate.py` dipanggil tanpa flag itu (mode *fail-closed*), sehingga bila satu saja dari 9 laporan hilang, statusnya `MISSING` dan pipeline otomatis `FAIL`. Selanjutnya tahap **Release** dan **Deploy** akan dijelaskan oleh rekan saya."
 
 ---
 
@@ -169,7 +184,7 @@ curl -fsS localhost:8080/metrics | grep container_cpu | head
 
 ## 5. Urutan Demo Ringkas (5 Menit)
 
-1. `make test` → tunjukkan 33+ test lulus dan coverage.
+1. `make test` → tunjukkan 36 test lulus dan coverage (`>= 75%`).
 2. `make scan` → tunjukkan `decision.json` dengan 9 gate.
 3. `make gate` → mode strict.
 4. `python scripts/verify_deploy_policy.py --container-id "$(docker compose ps -q api)"` → `runtime_*` true.
