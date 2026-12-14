@@ -40,7 +40,7 @@ verify-deploy:
 	$(VENV_BIN)/python scripts/verify_deploy_policy.py
 
 verify-deploy-runtime:
-	CID="$$(docker ps -q --filter label=com.docker.compose.service=api)"; \
+	CID="$$(docker ps -q --filter label=com.docker.compose.service=api | head -1)"; \
 	$(VENV_BIN)/python scripts/verify_deploy_policy.py --container-id "$$CID"
 
 verify-release:
