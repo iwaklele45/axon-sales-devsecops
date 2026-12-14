@@ -73,6 +73,7 @@ services:
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - prometheus_data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
     networks:
@@ -87,16 +88,22 @@ services:
     image: gcr.io/cadvisor/cadvisor:v0.51.0
     profiles: ["monitoring"]
     restart: unless-stopped
+    # cAdvisor needs privileged access and /dev/kmsg to read container and
+    # kernel metrics. This exception applies to the monitoring profile only;
+    # the API service remains unprivileged and is the one audited by policy.
+    privileged: true
+    devices:
+      - /dev/kmsg
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
     ports:
       - "127.0.0.1:8080:8080"
     networks:
       - frontend
-    read_only: true
     security_opt:
       - no-new-privileges:true
 
@@ -108,7 +115,7 @@ services:
       - prometheus
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-CHANGE_ME_GRAFANA_LOCAL}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
@@ -136,3 +143,4 @@ networks:
 volumes:
   mysql_data:
   grafana_data:
+  prometheus_data:

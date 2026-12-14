@@ -4,10 +4,9 @@ title = "Axon Sales DevSecOps Gitleaks Config"
 useDefault = true
 
 [allowlist]
-description = "Allow synthetic placeholder values in .env.example and docs"
+description = "Allow synthetic placeholder values in the example env file"
 paths = [
   '''^\.env\.example$''',
-  '''^docs/''',
 ]
 regexes = [
   '''CHANGE_ME_.*''',

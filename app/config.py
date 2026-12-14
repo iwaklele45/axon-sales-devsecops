@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     app_name: str = "Axon Sales Analytics"
     app_version: str = "0.1.0"
     app_env: str = Field(default="staging", pattern="^(local|staging|production|test)$")
-    app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
+    rate_limit_per_minute: int = Field(default=120, ge=0, le=100000)
 
     mysql_host: str = "db"
     mysql_port: int = Field(default=3306, ge=1, le=65535)

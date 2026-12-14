@@ -1,143 +1,177 @@
 # Naskah Video Presentasi DevSecOps (4 Orang) — AXON Sales Analytics
 
-Dokumen ini disusun sebagai panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sales Analytics**, mengikuti siklus 8 tahap (**Plan → Code → Build → Test → Release → Deploy → Operate → Monitor**) dengan prinsip inti **Security as Code**, **Evidence as Product**, dan **Feedback Loop Berkelanjutan**.
+Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sales Analytics**, mengikuti siklus 8 tahap (**Plan → Code → Build → Test → Release → Deploy → Operate → Monitor**) dengan prinsip **Security as Code**, **Evidence as Product**, dan **Feedback Loop Berkelanjutan**.
 
 ---
 
-## 1. Struktur Pembagian Peran & Estimasi Durasi (~9–10 Menit)
+## 1. Struktur Pembagian Peran & Estimasi Durasi (~10 Menit)
 
-| Anggota | Peran Presentasi | Tahap pada Siklus | Fokus Utama & Bukti | Estimasi |
+| Anggota | Peran Presentasi | Tahap | Fokus Utama & Bukti | Estimasi |
 | :--- | :--- | :--- | :--- | :---: |
-| **Orang 1** | Security Architect & Developer | **Intro + Plan & Code** | Konteks transformasi, Threat Modeling, Policy Gate, *Shift-Left* & Secure Coding | ~2,5 menit |
-| **Orang 2** | CI & AppSec Engineer | **Build & Test** | GitHub Actions, SAST (Bandit), Secret Scan (Gitleaks), Unit Test, SCA (`pip-audit`), SBOM (CycloneDX), Trivy, DAST (ZAP) | ~2,5 menit |
-| **Orang 3** | Release & Platform Engineer | **Release & Deploy** | Gate Evaluator (`develop` vs `main`), Release Manifest & SHA-256 Checksum, Container & DB Hardening (`verify_deploy_policy.py`) | ~2 menit |
-| **Orang 4** | SRE / SecOps | **Operate, Monitor & Closing** | Runtime verification (`operate_check.sh`), Prometheus + cAdvisor + Grafana, Incident Runbook & Feedback Loop ke Plan/Code | ~2,5 menit |
+| **Orang 1** | Security Architect & Developer | Intro + Plan & Code | Threat modeling, policy gate, shift-left, secure coding | ~2,5 menit |
+| **Orang 2** | CI & AppSec Engineer | Build & Test | Gitleaks, Ruff, Bandit, pytest + coverage, pip-audit, SBOM, Trivy, ZAP | ~2,5 menit |
+| **Orang 3** | Release & Platform Engineer | Release & Deploy | Gate evaluator, GHCR digest, cosign, provenance, manifest, policy admission | ~2,5 menit |
+| **Orang 4** | SRE / SecOps | Operate, Monitor & Closing | Runtime check, rate limit, Prometheus, cAdvisor, Grafana, feedback loop | ~2,5 menit |
 
 ---
 
-## 2. Checklist Persiapan Sebelum Mulai Rekam
+## 2. Checklist Persiapan Sebelum Rekam
 
-1. **Pastikan perubahan terbaru sudah di-push ke `develop`**:
-   - Pastikan tab **GitHub Actions** di browser sudah terbuka pada workflow `DevSecOps End-to-End Pipeline` (`.github/workflows/devsecops.yml`) dengan status hijau.
-2. **Nyalakan stack aplikasi dan monitoring lokal**:
+1. Pastikan perubahan terbaru sudah di-push dan workflow **DevSecOps End-to-End Pipeline** hijau di GitHub Actions.
+2. Nyalakan stack:
    ```bash
+   cp .env.example .env      # isi password lokal
    make up-monitoring
    make operate-check
    ```
-3. **Buka tab browser & file berikut sebelum record**:
-   - Gambar diagram **Siklus DevSecOps dan Umpan Balik Keamanan** (dipakai sebagai slide pembuka dan slide transisi antar-pembicara).
-   - `http://127.0.0.1:8000` (Dashboard Web AXON Sales Analytics — klik beberapa filter supaya metrik request dan grafik Grafana terisi).
-   - `http://127.0.0.1:9090/targets` (Prometheus Targets).
-   - `http://127.0.0.1:3000` (Grafana Dashboard `AXON Sales - DevSecOps Overview`).
-   - Terminal di direktori root proyek.
+3. Buka tab browser:
+   - `http://127.0.0.1:8000` — dashboard AXON
+   - `http://127.0.0.1:9090/targets` — Prometheus
+   - `http://127.0.0.1:3000` — Grafana
+4. Buka file: `README.md`, `docs/evidence.md`, `policy/security-gate.yaml`, `.github/workflows/devsecops.yml`.
+5. Siapkan terminal di root proyek.
 
 ---
 
-## 3. Naskah Lengkap per Pembicara
+## 3. Naskah Lengkap
 
-### Pembuka & Orang 1 — **PLAN & CODE** (*Shift-Left & Security by Design*)
+### Pembuka & Orang 1 — PLAN & CODE
 
-> **Aksi Layar**: Tampilkan diagram 8 tahap DevSecOps sambil menyorot bagian **Plan** dan **Code**.
+> **Aksi Layar**: tampilkan diagram 8 tahap, sorot **Plan** dan **Code**.
 
-**Naskah (Pembuka):**
-> "Halo, kami dari kelompok proyek **AXON Sales Analytics**. Pada video ini kami mempresentasikan implementasi **DevSecOps end-to-end** dari tahap **Plan** hingga **Monitor**, bukan hanya hasil aplikasi di sisi akhir. Proyek awal repositori ini sebenarnya hanya kumpulan file SQL statis (`Axon SQL.sql` dan `Axon sales - Mysql Database.sql`) serta file BI. Kami mentransformasikannya menjadi aplikasi web analytics berbasis **FastAPI + MySQL** yang seluruh siklus pengembangannya menerapkan tiga prinsip: **Security as Code**, **Evidence as Product**, dan **umpan balik berkelanjutan**."
+**Pembuka:**
+> "Halo, kami dari kelompok **AXON Sales Analytics**. Repositori awal proyek ini hanya berisi file SQL dan Power BI. Kami mengubahnya menjadi aplikasi web analytics **FastAPI + MySQL** yang seluruh siklus pengembangannya menerapkan tiga prinsip: **Security as Code**, **Evidence as Product**, dan **umpan balik berkelanjutan**."
 
-**Naskah (Tahap Plan):**
-> "Saya memegang tahap **Plan** dan **Code**. Pada tahap **Plan**, keamanan sudah dirancang sebelum aplikasi dijalankan:
-> 1. Pertama, kami mencatat baseline lingkungan kerja di `docs/01-plan/baseline-environment.md` menggunakan skrip `scripts/record_baseline.sh`.
-> 2. Kedua, kami menyusun threat modeling di `docs/01-plan/threat-model.md` dan pembagian tanggung jawab RACI di `docs/01-plan/governance-and-gates.md`.
-> 3. Ketiga, aturan kelulusan rilis kami tulis sebagai kode di `policy/security-gate.yaml`, lengkap dengan pemisahan aturan untuk branch `develop` sebagai **staging** dan `main` sebagai **production**. Jika ada CVE yang belum punya patch upstream, pengecualian tidak boleh mematikan scanner, melainkan wajib dicatat dengan *risk owner*, kontrol kompensasi, dan masa kedaluwarsa di `policy/waivers.yaml`."
+**Plan:**
+> "Di tahap Plan kami menetapkan baseline lingkungan, threat model STRIDE, RACI, dan aturan kelulusan rilis sebagai kode di `policy/security-gate.yaml`. Ada tiga keputusan penting:
+> 1. **Fail-closed**: kalau report scanner tidak ada, gate dianggap gagal — bukan dilewati.
+> 2. **Waiver berbatas waktu**: pengecualian wajib punya owner, kontrol kompensasi, tanggal approve, dan durasi maksimal 30 hari untuk staging / 14 hari untuk production.
+> 3. **Staging vs production**: `develop` hanya memblokir CVE image `CRITICAL`, sedangkan `main` memblokir `HIGH` dan `CRITICAL` serta mewajibkan signature."
 
-> **Aksi Layar**: Buka sekilas `policy/security-gate.yaml`, lalu buka `.pre-commit-config.yaml`, `app/queries.py`, dan `app/main.py`.
+**Code:**
+> "Di tahap Code, `.gitignore` memblokir `.env`, Gitleaks memindai secret, Ruff menjaga kualitas, dan pre-commit menjalankan pemeriksaan yang sama sebelum commit. Di aplikasi, semua query memakai parameter binding `%s`, output DOM memakai `textContent` tanpa `innerHTML`, `X-Request-ID` dari client divalidasi sebelum dipercaya, dan endpoint `/api/*` dibatasi rate limit."
 
-**Naskah (Tahap Code):**
-> "Masuk ke tahap **Code**, kami menerapkan kontrol *Shift-Left* langsung di sisi developer:
-> - File sensitif seperti `.env` diblokir oleh `.gitignore`, dan kami menyediakan `.env.example` berisi placeholder sintetis.
-> - Melalui `.pre-commit-config.yaml` dan `.gitleaks.toml`, sebelum kode di-commit, sistem mengecek kebocoran secret, linting dengan **Ruff**, dan SAST awal dengan **Bandit**.
-> - Di level kode aplikasi, seluruh query SQL di `app/queries.py` menggunakan parameter binding `%s` untuk mencegah SQL Injection. Pada `app/main.py`, middleware menambahkan header keamanan seperti `Content-Security-Policy`, `X-Frame-Options: DENY`, dan `X-Content-Type-Options: nosniff`. Sedangkan di sisi frontend (`app/static/app.js`), DOM dirender menggunakan `textContent` dan `createElement` tanpa `innerHTML` untuk mencegah XSS. Selanjutnya tahap **Build** dan **Test** akan dijelaskan oleh rekan saya."
+> **Aksi Layar**: buka `app/queries.py`, `app/main.py`, `app/ratelimit.py`.
 
 ---
 
-### Orang 2 — **BUILD & TEST** (*CI Pipeline, SAST, SCA, SBOM, Image Scan & DAST*)
+### Orang 2 — BUILD & TEST
 
-> **Aksi Layar**: Tampilkan diagram (sorot **Build** & **Test**), lalu pindah ke tab **GitHub Actions** (`.github/workflows/devsecops.yml`) dan terminal.
+> **Aksi Layar**: buka GitHub Actions, tunjukkan Job 1 dan Job 2.
 
-**Naskah (Tahap Build):**
-> "Terima kasih. Saya melanjutkan ke tahap **Build** dan **Test**, di mana semua pemeriksaan diotomatiskan pada GitHub Actions di `.github/workflows/devsecops.yml` dan setiap tahap menghasilkan artefak bukti (*Evidence as Product*).
-> Pada **Job 1 (`1. Plan & Code (Secrets, Lint, SAST)`)**:
-> - Setiap ada push atau pull request ke branch `develop` atau `main`, pipeline menjalankan **Gitleaks** untuk memindai riwayat commit dari kebocoran credential.
-> - Dilanjutkan dengan **Ruff** untuk kualitas kode dan **Bandit** untuk *Static Application Security Testing* (SAST), yang menghasilkan laporan `reports/sast/bandit.json` dan format SARIF."
+**Build:**
+> "Job 1 menjalankan Gitleaks, Ruff, Bandit, dan merekam baseline environment. Job 2 menjalankan test dengan coverage, `pip-audit`, dan membuat dua SBOM: dependency Python dan image container. Image dibangun dari base image yang **di-pin dengan digest**, berjalan sebagai non-root, lalu dipindai Trivy."
 
-> **Aksi Layar**: Buka Job 2 (`build-test-sca-sbom`) dan Job 3 bagian ZAP DAST di GitHub Actions, lalu jalankan perintah lokal di terminal:
-> `make test && make scan`
+**Test:**
+> "Ada dua hal yang membedakan implementasi ini:
+> 1. **DAST menjadi gate.** ZAP dijalankan terhadap stack yang hidup, report-nya disimpan ke `reports/dast/zap.json`, dan `evaluate_gate.py` memblokir alert `High`. Jadi `fail_action: false` di ZAP bukan berarti temuan diabaikan — keputusan tetap diambil oleh gate.
+> 2. **Semua gate tercatat di satu file.** `reports/gate/decision.json` memuat sembilan gate: secret, lint, SAST, SCA, SBOM, unit test, Trivy, DAST, dan deploy hardening. Kalau salah satu report hilang, statusnya `MISSING` dan hasilnya `FAIL`."
 
-**Naskah (Tahap Test & Studi Kasus Nyata Gate):**
-> "Pada **Job 2 (`2. Build, Unit Test, SCA & SBOM`)** dan **Job 3**:
-> 1. **Unit & Security Test**: `pytest` menjalankan pengujian endpoint, parameterized query, dan logika policy gate, menghasilkan `reports/test/junit.xml`.
-> 2. **SCA & SBOM**: `pip-audit` memindai kerentanan library di `requirements.txt` (`reports/sca/pip-audit.json`), dan `cyclonedx-py` menghasilkan **SBOM** berformat CycloneDX di `sbom/sbom.cdx.json`.
-> 3. **Container Build & Trivy**: `Dockerfile` membangun image menggunakan base image minimal `python:3.12-alpine` dengan user non-root `appuser`, lalu hasilnya dipindai oleh **Trivy** (`reports/image/trivy.json`).
-> 4. **DAST**: Pada Job 3, pipeline menyalakan stack MySQL + API terisolasi lalu menjalankan **OWASP ZAP Passive Baseline** (`zaproxy/action-baseline`) untuk memeriksa aplikasi yang sedang berjalan.
+**Demo:**
+```bash
+make test
+make scan
+python - <<'PY'
+import json
+d = json.load(open("reports/gate/decision.json"))
+print(d["overall_status"])
+for c in d["checks"]:
+    print(c["gate"], c["status"])
+PY
+```
+
+> "Perhatikan: `make scan` memakai mode developer `--allow-missing` agar cepat di lokal. Di CI, `evaluate_gate.py` dipanggil tanpa flag itu, sehingga tidak ada gate yang boleh hilang."
+
+---
+
+### Orang 3 — RELEASE & DEPLOY
+
+> **Aksi Layar**: buka Job 3 dan Job 4, lalu terminal.
+
+**Release:**
+> "Sebelum rilis, `evaluate_gate.py` membaca seluruh evidence dan menulis keputusan. Job Release kemudian:
+> 1. Menandatangani image dengan **cosign keyless** — tidak ada private key yang disimpan di repo.
+> 2. Membuat **build provenance attestation**.
+> 3. Menulis `release-manifest.json` yang **membaca** `decision.json`, bukan menulis `PASS` manual.
+> 4. Menghitung checksum seluruh evidence dan memverifikasinya lewat `verify_release.py`.
 >
-> Hal penting yang sempat kami alami langsung: *security gate* ini benar-benar sempat memblokir pipeline kami saat `pip-audit` menemukan kerentanan di `fastapi` versi lama dan saat **Trivy** mendeteksi 9 CVE `CRITICAL` pada base image Debian `slim-bookworm`. Dari situ kami melakukan remediasi dengan meng-upgrade `fastapi==0.166.0` dan bermigrasi ke `python:3.12-alpine` sampai seluruh scan bersih. Selanjutnya tahap **Release** dan **Deploy** akan dijelaskan oleh rekan saya."
+> Poin pentingnya: image yang dipindai Trivy, yang diuji ZAP, dan yang ditandatangani adalah **image yang sama**, dibuktikan dengan digest `sha256:...`."
 
----
+**Demo:**
+```bash
+python scripts/verify_release.py --env staging
+cat reports/release/release-manifest.json
+cat reports/release/verification.json
+```
 
-### Orang 3 — **RELEASE & DEPLOY** (*Security Gate, Provenance & Policy Admission*)
-
-> **Aksi Layar**: Tampilkan diagram (sorot **Release** & **Deploy**), lalu tunjukkan `scripts/evaluate_gate.py`, hasil `make verify-deploy`, `docker-compose.yml`, dan `db/init/02-least-privilege.sh`.
-
-**Naskah (Tahap Release):**
-> "Terima kasih. Saya masuk ke tahap **Release** dan **Deploy** yang berfungsi sebagai gerbang kendali sebelum aplikasi dijalankan ke lingkungan target.
-> Pada tahap **Release**:
-> - Skrip `scripts/evaluate_gate.py` membaca seluruh laporan bukti dari tahap sebelumnya — mulai dari Bandit, `pip-audit`, CycloneDX SBOM, hingga Trivy — lalu mengevaluasinya secara otomatis terhadap kebijakan `policy/security-gate.yaml` dan `policy/waivers.yaml` sesuai environment (`develop` untuk staging, `main` untuk production).
-> - Jika seluruh gate lolos, **Job 4 (`4. Release Assurance`)** pada GitHub Actions membuat `reports/release/release-manifest.json` berisi metadata branch, commit SHA, format SBOM, dan keputusan gate, serta menghitung hash integritas `reports/release/checksums.sha256` sebagai bukti provenance artefak rilis."
-
-> **Aksi Layar**: Jalankan di terminal:
-> `.venv/bin/python scripts/evaluate_gate.py --env staging`
-> `make verify-deploy`
-> Lalu tampilkan bagian `services.api` dan `networks.backend` di `docker-compose.yml`.
-
-**Naskah (Tahap Deploy):**
-> "Pada tahap **Deploy**, kami menerapkan *Policy Admission & Container Hardening*. Sebelum stack dipercaya untuk berjalan, skrip `scripts/verify_deploy_policy.py` memeriksa `Dockerfile`, `docker-compose.yml`, dan menghasilkan bukti di `reports/deploy/policy-check.json`. Kontrol yang kami tegakkan meliputi:
-> 1. Container API berjalan sebagai user non-root (`UID 10001`), bukan `root`.
-> 2. Root filesystem bersifat `read_only: true`, semua Linux capabilities dihapus dengan `cap_drop: [ALL]`, dan opsi `no-new-privileges: true` diaktifkan.
-> 3. Tidak ada mount `/var/run/docker.sock` untuk mencegah eskalasi hak akses ke host Docker.
-> 4. Jaringan `backend` di-set `internal: true` sehingga database MySQL tidak terekspos ke luar, dan akun aplikasi `axon_reader` pada `db/init/02-least-privilege.sh` hanya diberi hak akses `SELECT` (*least privilege*).
+**Deploy:**
+> "Tahap Deploy adalah policy admission. `verify_deploy_policy.py` memeriksa Dockerfile, Compose, **dan container yang benar-benar berjalan**:
+> - user non-root,
+> - root filesystem read-only,
+> - seluruh capability di-drop,
+> - tidak ada `privileged`, host network, host PID, atau Docker socket,
+> - jaringan database internal.
 >
-> Berikutnya, tahap **Operate**, **Monitor**, serta **Feedback Loop** akan ditutup oleh rekan saya."
+> Container database memakai user `axon_reader` yang hanya punya hak `SELECT`."
+
+**Demo:**
+```bash
+make verify-deploy-runtime
+# atau:
+CID="$(docker compose ps -q api)"
+python scripts/verify_deploy_policy.py --container-id "$CID"
+docker inspect "$CID" --format 'User={{.Config.User}} Readonly={{.HostConfig.ReadonlyRootfs}} CapDrop={{.HostConfig.CapDrop}}'
+```
 
 ---
 
-### Orang 4 — **OPERATE, MONITOR & FEEDBACK LOOP** (*Runtime Security, Observability & Closing*)
+### Orang 4 — OPERATE, MONITOR & FEEDBACK LOOP
 
-> **Aksi Layar**: Tampilkan diagram (sorot **Operate**, **Monitor**, dan panah kembali ke **Plan**). Buka terminal untuk `make operate-check`, lalu buka tab browser Dashboard AXON (`http://127.0.0.1:8000`), Prometheus (`http://127.0.0.1:9090`), dan Grafana (`http://127.0.0.1:3000`).
+> **Aksi Layar**: terminal + dashboard + Prometheus + Grafana.
 
-**Naskah (Tahap Operate):**
-> "Terima kasih. Setelah di-deploy, keamanan tidak berhenti — di sinilah prinsip *Shift-Right* pada tahap **Operate** dan **Monitor** bekerja.
-> Pada tahap **Operate**, aplikasi dashboard web AXON Sales Analytics berjalan di `http://127.0.0.1:8000` dengan endpoint liveness `/health`, readiness `/ready` yang menguji koneksi ke MySQL `classicmodels`, dan `/metrics`. Setiap request dicatat sebagai log JSON terstruktur dengan `request_id` tanpa membocorkan kredensial atau stack trace SQL.
-> Setelah deployment lokal, kami menjalankan `make operate-check` (`scripts/operate_check.sh`) untuk memverifikasi secara otomatis bahwa `/health` dan `/ready` merespons normal, security headers terpasang, dan metrik tersedia — lalu menyimpannya ke `reports/operate/runtime-check.json`."
+**Operate:**
+> "Setelah deploy, `operate_check.sh` memverifikasi `/health`, `/ready`, security headers, dan `/metrics`. Log ditulis sebagai JSON terstruktur dengan `request_id`. Endpoint analitik dilindungi rate limit; request berlebih mendapat `429` dan `Retry-After`."
 
-> **Aksi Layar**: Tunjukkan output `make operate-check`, buka UI AXON Sales (`http://127.0.0.1:8000`), lalu buka **Prometheus** (`/targets` dan `/alerts`) serta **Grafana** (`AXON Sales - DevSecOps Overview`).
+**Demo:**
+```bash
+make operate-check
+for i in $(seq 1 3); do curl -s -o /dev/null -w '%{http_code} ' localhost:8000/api/v1/summary; done; echo
+```
 
-**Naskah (Tahap Monitor & Feedback Loop):**
-> "Pada tahap **Monitor**, stack observabilitas (`make up-monitoring`) menggabungkan **Prometheus**, **cAdvisor**, dan **Grafana** yang seluruh konfigurasinya dikelola sebagai kode di folder `monitoring/`:
-> - Prometheus mengumpulkan metrik aplikasi dari `/metrics` (`axon_http_requests_total`, `axon_http_request_duration_seconds`, `axon_db_errors_total`) serta memiliki rule peringatan di `monitoring/alert-rules.yml` jika rasio error 5xx atau error database meningkat.
-> - **cAdvisor** memantau penggunaan CPU, working set memory, dan network I/O tiap container tanpa perlu me-mount `docker.sock` pada aplikasi, lalu divisualisasikan di dashboard Grafana.
->
-> Yang paling penting sesuai `docs/02-code-to-operate/runbook-and-evidence.md` adalah **umpan balik kembali ke Plan dan Code**:
-> Sebagai contoh nyata saat pengembangan, ketika endpoint `/ready` sempat mengembalikan error `500` saat autentikasi ke MySQL 8.4, kami melakukan triage dari log runtime, menemukan kebutuhan paket `cryptography` untuk `caching_sha2_password`, lalu menambahkannya ke `requirements.txt`. Begitu juga ketika metrik cAdvisor di Grafana sempat kosong karena Docker Desktop tidak melabeli `name` tanpa `docker.sock`, kami menyesuaikan query PromQL pada dashboard provisioning as code di `monitoring/grafana/dashboards/axon-devsecops-overview.json`.
-> Setiap pembelajaran dari runtime selalu dikembalikan menjadi perbaikan kode, penambahan test di `tests/`, dan pembaruan threat model — sehingga siklus DevSecOps terus berputar."
+**Monitor:**
+> "Prometheus menyimpan TSDB di volume persisten, men-scrape API dan cAdvisor, lalu Grafana menampilkan dashboard yang di-provision as code. cAdvisor butuh `privileged` dan `/dev/kmsg`, dan itu **hanya** untuk profil monitoring — service API tetap non-root dan read-only. Ini contoh kontrol yang berbeda untuk komponen yang berbeda, bukan satu setelan untuk semua."
 
-**Naskah (Penutup):**
-> "Demikian presentasi implementasi DevSecOps pada proyek **AXON Sales Analytics** dari tahap **Plan** hingga **Monitor**. Seluruh konfigurasi, skrip verifikasi, workflow CI/CD, dan dokumen bukti tersedia di repositori GitHub kami pada branch `develop` dan `main`. Terima kasih."
+**Demo:**
+```bash
+curl -fsS localhost:9090/-/ready
+curl -fsS localhost:8080/metrics | grep container_cpu | head
+```
+
+**Closing:**
+> "Siklusnya kembali ke Plan: setiap insiden menghasilkan regression test, rule baru, atau waiver yang tercatat. Jadi keamanan bukan gerbang sekali lewat, tetapi umpan balik yang berjalan terus."
 
 ---
 
-## 4. Antisipasi Pertanyaan Singkat Saat Evaluasi / Tanya-Jawab
+## 4. Pertanyaan yang Sering Muncul
 
-- **Kenapa tidak pakai satu job saja di CI?**
-  Pemisahan 4 job (`plan-and-code-shift-left`, `build-test-sca-sbom`, `dast-and-security-gate`, `release-assurance`) menerapkan konsep *fail-fast*: jika ada secret bocor atau error syntax di tahap awal, pipeline langsung berhenti sebelum menghabiskan waktu membangun image Docker atau menjalankan DAST.
-- **Bagaimana perbedaan staging (`develop`) dan production (`main`)?**
-  Diatur di `policy/security-gate.yaml`: `develop` memblokir `CRITICAL` pada SCA dan image scan dengan masa waiver maksimal 30 hari, sedangkan `main` memblokir `HIGH` dan `CRITICAL` dengan masa waiver maksimal 14 hari serta menonaktifkan `/docs` Swagger saat `APP_ENV=production` di `app/main.py`.
-- **Apa bukti paling nyata bahwa pipeline bukan cuma formalitas?**
-  Temuan nyata yang sempat memblokir pipeline dan runtime: upgrade `fastapi==0.166.0` akibat temuan CVE `pip-audit`, migrasi base image dari `slim-bookworm` ke `python:3.12-alpine` akibat 9 CVE `CRITICAL` dari Trivy, serta penambahan `cryptography==51.0.1` setelah verifikasi `/ready` mendeteksi kegagalan autentikasi MySQL 8.4.
+| Pertanyaan | Jawaban singkat |
+| :--- | :--- |
+| Kenapa SCA gagal pada semua advisory, bukan hanya CRITICAL? | `pip-audit` tidak mengeluarkan severity, jadi policy dibuat eksplisit: `fail_on_any_vuln: true`. Ini lebih ketat dan dapat dieksekusi, bukan config mati. |
+| Bagaimana membuktikan image yang diuji sama dengan yang dirilis? | Build sekali, simpan tar, DAST memuat tar yang sama, dan GHCR digest dicatat di manifest. |
+| Apa yang terjadi kalau scanner gagal? | Report tidak ada → status `MISSING` → gate `FAIL`. Tidak ada fail-open. |
+| Kenapa cAdvisor privileged? | Metrik kernel/container memerlukannya. Pengecualian hanya untuk profil monitoring; API tetap non-root, read-only, cap drop ALL. |
+| Bagaimana menangani CVE yang belum ada patch? | Waiver di `policy/waivers.yaml` dengan owner, kontrol kompensasi, `approved_at`, dan masa berlaku terbatas. Evaluator menolak waiver yang kedaluwarsa atau terlalu lama. |
+| Apakah signature menyimpan private key? | Tidak. Cosign keyless memakai OIDC token dari GitHub Actions. |
+| Kenapa DAST `fail_action: false`? | Supaya keputusan tunggal berada di gate evaluator, bukan di dua tempat. Report ZAP tetap dibaca dan memblokir `High`. |
+
+---
+
+## 5. Urutan Demo Ringkas (5 Menit)
+
+1. `make test` → tunjukkan 33+ test lulus dan coverage.
+2. `make scan` → tunjukkan `decision.json` dengan 9 gate.
+3. `make gate` → mode strict.
+4. `python scripts/verify_deploy_policy.py --container-id "$(docker compose ps -q api)"` → `runtime_*` true.
+5. `make operate-check` → health, readiness, header, metrics.
+6. Buka dashboard, Prometheus `/targets`, Grafana.
+7. Buka artifact run CI: `decision.json`, `release-manifest.json`, `checksums.sha256`, `verification.json`.

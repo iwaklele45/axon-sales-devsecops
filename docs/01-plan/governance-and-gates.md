@@ -12,20 +12,49 @@
 
 *(R = Responsible, A = Accountable, C = Consulted, I = Informed)*
 
-## 2. Security Gate Policy (Ringkasan)
+## 2. Security Gate Policy
 
-Definisi mesin berada pada [security-gate.yaml](file:///Users/rafiputra/Code/Learn/AXON-sales-report/policy/security-gate.yaml). Prinsipnya:
-- **Fail-fast pada Shift-Left**: Kebocoran secret, error sintaks, atau temuan SAST *High/Critical* langsung menghentikan pipeline sebelum image dipromosikan.
-- **Berbasis Konteks Risiko**: Setiap temuan SCA/Image CVE dievaluasi terhadap keterpaparan (*reachability*), *exploitability*, dan kontrol kompensasi.
-- **Staging (`develop`) vs Production (`main`)**:
-  - `develop`: Wajib lulus secret scan, lint, unit/integration test, SAST, SBOM generation, dan DAST passive baseline.
-  - `main`: Wajib lulus seluruh gate `develop` **plus** SCA & image scan tanpa temuan `CRITICAL` (atau memiliki waiver aktif & belum kedaluwarsa), verifikasi signature/digest, dan manifest deployment hardened.
+Definisi mesin berada pada [`policy/security-gate.yaml`](../../policy/security-gate.yaml). Evaluator tunggal ada di [`scripts/evaluate_gate.py`](../../scripts/evaluate_gate.py), dan keputusan akhir ditulis ke `reports/gate/decision.json`.
+
+Prinsip:
+
+- **Fail-fast pada Shift-Left**: kebocoran secret, error lint, atau temuan SAST *High/Critical* menghentikan pipeline sebelum image dipromosikan.
+- **Fail-closed pada evidence**: report yang tidak ada dianggap `MISSING` dan membuat gate `FAIL`. Scanner yang tidak berjalan tidak boleh terlihat seperti scanner yang tidak menemukan apa pun.
+- **Berbasis konteks risiko**: temuan SCA, CVE image, dan DAST dievaluasi terhadap keterpaparan dan kontrol kompensasi melalui waiver berbatas waktu.
+
+### Gate yang dievaluasi
+
+| Gate | Sumber evidence | Gagal jika |
+| :--- | :--- | :--- |
+| `secret_scan_gitleaks` | `reports/secret/gitleaks.json` | marker hilang atau status bukan PASS |
+| `lint_ruff` | `reports/lint/ruff.json` | marker hilang atau status bukan PASS |
+| `sast_bandit` | `reports/sast/bandit.json` | ada temuan HIGH/CRITICAL yang tidak di-waive |
+| `sca_pip_audit` | `reports/sca/pip-audit.json` | ada advisory yang tidak di-waive |
+| `sbom_cyclonedx` | `sbom/sbom.cdx.json` | SBOM hilang atau bukan CycloneDX |
+| `unit_and_integration` | `reports/test/junit.xml` | pass rate < 100% atau tidak ada test |
+| `container_image_trivy` | `reports/image/trivy.json` | CVE sesuai ambang environment atau report hilang |
+| `dast_zap` | `reports/dast/zap.json` | ada alert `High` atau report hilang |
+| `deploy_hardening_policy` | `reports/deploy/policy-check.json` | salah satu kontrol hardening gagal |
+
+Tahap Release diverifikasi terpisah oleh [`scripts/verify_release.py`](../../scripts/verify_release.py): digest valid, signature (wajib di production), provenance, dan checksums.
+
+### Staging (`develop`) vs Production (`main`)
+
+- `develop`: seluruh gate di atas wajib lulus; SCA gagal pada advisory apa pun yang tidak di-waive; image CVE ambang `CRITICAL`.
+- `main`: seluruh gate `develop` **plus** image CVE ambang `HIGH` + `CRITICAL`, signature wajib, provenance wajib, dan manifest rilis harus lolos verifikasi.
 
 ## 3. Mekanisme Waiver Berbasis Risiko
 
-Jika sebuah temuan (misalnya CVE pada dependensi yang belum memiliki patch upstream atau tidak reachable) menghambat rilis, pengecualian **tidak boleh dilakukan dengan mematikan scanner**. Pengecualian wajib dicatat pada [waivers.yaml](file:///Users/rafiputra/Code/Learn/AXON-sales-report/policy/waivers.yaml) dengan syarat:
-1. **ID Temuan** (mis. `CVE-XXXX-YYYY` atau rule ID).
-2. **Alasan Teknis & Analisis Keterpaparan** (mengapa risiko dapat diterima sementara).
-3. **Kontrol Kompensasi** (mis. input tervalidasi, network isolated, read-only rootfs).
-4. **Risk Owner** (nama/peran penanggung jawab).
-5. **Tanggal Kedaluwarsa (`expires_at`)** maksimal 30 hari untuk staging atau 14 hari untuk production. Waiver yang kedaluwarsa otomatis ditolak oleh evaluator gate.
+Jika sebuah temuan (misalnya CVE yang belum punya patch upstream atau tidak reachable) menghambat rilis, pengecualian **tidak boleh dilakukan dengan mematikan scanner**. Pengecualian wajib dicatat pada [`policy/waivers.yaml`](../../policy/waivers.yaml) dengan syarat:
+
+1. **ID Temuan** (mis. `CVE-XXXX-YYYY` atau rule ID seperti `B608`).
+2. **Alasan teknis & analisis keterpaparan**.
+3. **Kontrol kompensasi** (mis. input tervalidasi, network isolated, read-only rootfs).
+4. **Risk owner** (nama/peran penanggung jawab).
+5. **`approved_at` dan `expires_at`** — evaluator menolak waiver yang:
+   - tidak memiliki owner atau kontrol kompensasi,
+   - sudah kedaluwarsa,
+   - disetujui di masa depan,
+   - durasinya melebihi 30 hari (staging) atau 14 hari (production).
+
+Waiver yang ditolak dicatat di `decision.json` pada field `rejected_waivers` beserta alasannya.
