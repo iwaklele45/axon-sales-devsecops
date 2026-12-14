@@ -1,7 +1,7 @@
 "use strict";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const CHART_COLORS = ["#22c55e", "#38bdf8", "#d946ef", "#f59e0b", "#a78bfa", "#fb7185"];
+const CHART_COLORS = ["#AF1763", "#0D6EFD", "#198754", "#0DCAF0", "#FFC107", "#AB2E3C"];
 
 const currencyFmt = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -208,10 +208,10 @@ function renderGroupedYearBars(hostId, noteId, items) {
     const pH = Math.max((profit / maxVal) * plotH, 2);
     const cx = 20 + idx * slotW + slotW / 2;
 
-    svg.appendChild(svgEl("rect", { x: cx - barW - 3, y: height - padBottom - sH, width: barW, height: sH, rx: 3, fill: "#22c55e" }));
+    svg.appendChild(svgEl("rect", { x: cx - barW - 3, y: height - padBottom - sH, width: barW, height: sH, rx: 3, fill: "#0D6EFD" }));
     svg.appendChild(svgEl("text", { x: cx - barW / 2 - 3, y: height - padBottom - sH - 6, "text-anchor": "middle", class: "chart-value-text" }, compactCurrencyFmt.format(sales)));
 
-    svg.appendChild(svgEl("rect", { x: cx + 3, y: height - padBottom - pH, width: barW, height: pH, rx: 3, fill: "#86efac" }));
+    svg.appendChild(svgEl("rect", { x: cx + 3, y: height - padBottom - pH, width: barW, height: pH, rx: 3, fill: "#198754" }));
     svg.appendChild(svgEl("text", { x: cx + barW / 2 + 3, y: height - padBottom - pH - 6, "text-anchor": "middle", class: "chart-value-text" }, compactCurrencyFmt.format(profit)));
 
     svg.appendChild(svgEl("text", { x: cx, y: height - 8, "text-anchor": "middle", class: "chart-axis-text" }, String(item.year)));
@@ -302,13 +302,13 @@ function renderMonthlyTrendChart(hostId, noteId, items) {
   if (pts.length > 1) {
     const linePts = pts.map((p) => `${p.x},${p.y}`).join(" ");
     const areaPts = `${pts[0].x},${height - padBottom} ${linePts} ${pts[pts.length - 1].x},${height - padBottom}`;
-    svg.appendChild(svgEl("polygon", { points: areaPts, fill: "#d946ef", "fill-opacity": "0.22" }));
-    svg.appendChild(svgEl("polyline", { points: linePts, fill: "none", stroke: "#d946ef", "stroke-width": 2.5 }));
+    svg.appendChild(svgEl("polygon", { points: areaPts, fill: "#AF1763", "fill-opacity": "0.24" }));
+    svg.appendChild(svgEl("polyline", { points: linePts, fill: "none", stroke: "#AF1763", "stroke-width": 2.5 }));
   }
 
   const summaryParts = [];
   pts.forEach(({ x, y, item }) => {
-    svg.appendChild(svgEl("circle", { cx: x, cy: y, r: 4, fill: "#f0abfc" }));
+    svg.appendChild(svgEl("circle", { cx: x, cy: y, r: 4, fill: "#FFC107" }));
     svg.appendChild(svgEl("text", { x, y: y - 8, "text-anchor": "middle", class: "chart-value-text" }, String(item.order_count)));
     svg.appendChild(svgEl("text", { x, y: height - 8, "text-anchor": "middle", class: "chart-axis-text" }, String(item.month_short)));
     summaryParts.push(`${item.month_short}: ${item.order_count}`);
@@ -464,7 +464,7 @@ async function refreshDashboard() {
       overview.top_countries,
       "country",
       "total_sales",
-      "#d946ef",
+      "#AF1763",
       (v) => compactCurrencyFmt.format(v)
     );
     renderGroupedYearBars("chart-sales-year", "caption-sales-year", overview.sales_by_year);
@@ -488,7 +488,7 @@ async function refreshDashboard() {
       productsReport.sales_by_product_line,
       "product_line",
       "total_sales",
-      "#22c55e",
+      "#198754",
       (v) => compactCurrencyFmt.format(v)
     );
     renderVerticalColumns(
@@ -498,7 +498,7 @@ async function refreshDashboard() {
       productsReport.top_vendors,
       "vendor",
       "total_sales",
-      "#38bdf8",
+      "#0DCAF0",
       (v) => compactCurrencyFmt.format(v)
     );
     renderRows("products-tbody", productsReport.top_products, 5, (r) => {

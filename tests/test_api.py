@@ -171,7 +171,7 @@ def test_dashboard_html_served_safely() -> None:
     res = client.get("/")
     assert res.status_code == 200
     assert "AXON Classical Cars : Analysis Report" in res.text
-    assert "<script src=\"/static/app.js\" defer></script>" in res.text
+    assert "/static/app.js" in res.text
 
 
 def test_analytics_endpoints_return_expected_payloads() -> None:

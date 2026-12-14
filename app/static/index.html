@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AXON Classical Cars : Analysis Report — DevSecOps Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <script src="/static/app.js?v=4" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -45,42 +45,50 @@
       <form id="filter-form" class="filter-form">
         <div class="field">
           <label for="year-select">Year</label>
-          <select id="year-select" name="year">
-            <option value="">All</option>
-            <option value="2003">2003</option>
-            <option value="2004">2004</option>
-            <option value="2005">2005</option>
-          </select>
+          <div class="select-wrap">
+            <select id="year-select" name="year">
+              <option value="">All</option>
+              <option value="2003">2003</option>
+              <option value="2004">2004</option>
+              <option value="2005">2005</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="country-select">Country</label>
-          <select id="country-select" name="country">
-            <option value="">All</option>
-          </select>
+          <div class="select-wrap">
+            <select id="country-select" name="country">
+              <option value="">All</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="line-select">Product Line</label>
-          <select id="line-select" name="product_line">
-            <option value="">All</option>
-            <option value="Classic Cars">Classic Cars</option>
-            <option value="Motorcycles">Motorcycles</option>
-            <option value="Planes">Planes</option>
-            <option value="Ships">Ships</option>
-            <option value="Trains">Trains</option>
-            <option value="Trucks and Buses">Trucks and Buses</option>
-            <option value="Vintage Cars">Vintage Cars</option>
-          </select>
+          <div class="select-wrap">
+            <select id="line-select" name="product_line">
+              <option value="">All</option>
+              <option value="Classic Cars">Classic Cars</option>
+              <option value="Motorcycles">Motorcycles</option>
+              <option value="Planes">Planes</option>
+              <option value="Ships">Ships</option>
+              <option value="Trains">Trains</option>
+              <option value="Trucks and Buses">Trucks and Buses</option>
+              <option value="Vintage Cars">Vintage Cars</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="status-select">Order Status</label>
-          <select id="status-select" name="status">
-            <option value="On Hold">On Hold</option>
-            <option value="Shipped">Shipped</option>
-            <option value="In Process">In Process</option>
-            <option value="Disputed">Disputed</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
+          <div class="select-wrap">
+            <select id="status-select" name="status">
+              <option value="On Hold">On Hold</option>
+              <option value="Shipped">Shipped</option>
+              <option value="In Process">In Process</option>
+              <option value="Disputed">Disputed</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
         </div>
         <div class="form-actions">
           <button type="submit" class="btn-primary">Apply Filters</button>
