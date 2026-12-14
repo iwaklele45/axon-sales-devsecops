@@ -55,6 +55,28 @@ class OrderStatus(str, Enum):
     IN_PROCESS = "In Process"
 
 
+class Continent(str, Enum):
+    """Allowed geographic continent filter values."""
+
+    AFRICA = "Africa"
+    ASIA = "Asia"
+    EUROPE = "Europe"
+    NORTH_AMERICA = "North America"
+    OCEANIA = "Oceania"
+
+
+YearQuery = Annotated[int | None, Query(ge=2000, le=2100)]
+ContinentQuery = Annotated[Continent | None, Query()]
+CountryQuery = Annotated[
+    str | None,
+    Query(min_length=2, max_length=50, pattern=r"^[A-Za-z ]+$"),
+]
+ProductLineQuery = Annotated[
+    str | None,
+    Query(min_length=2, max_length=50, pattern=r"^[A-Za-z0-9 &\-]+$"),
+]
+
+
 def get_db(settings: Annotated[Settings, Depends(get_settings)]) -> DatabaseClient:
     """FastAPI dependency returning a DatabaseClient."""
     return DatabaseClient(settings)
@@ -193,6 +215,52 @@ def create_app() -> FastAPI:
     ) -> dict[str, Any]:
         rows = queries.get_orders_by_status(db, status=status.value)
         return {"status": status.value, "items": rows}
+
+    @app.get("/api/v1/report/overview")
+    def api_report_overview(
+        db: Annotated[DatabaseClient, Depends(get_db)],
+        year: YearQuery = None,
+        continent: ContinentQuery = None,
+        country: CountryQuery = None,
+        product_line: ProductLineQuery = None,
+    ) -> dict[str, Any]:
+        return queries.get_executive_overview(
+            db,
+            year=year,
+            continent=continent.value if continent else None,
+            country=country,
+            product_line=product_line,
+        )
+
+    @app.get("/api/v1/report/products")
+    def api_report_products(
+        db: Annotated[DatabaseClient, Depends(get_db)],
+        year: YearQuery = None,
+        continent: ContinentQuery = None,
+        country: CountryQuery = None,
+        product_line: ProductLineQuery = None,
+    ) -> dict[str, Any]:
+        return queries.get_product_analytics(
+            db,
+            year=year,
+            continent=continent.value if continent else None,
+            country=country,
+            product_line=product_line,
+        )
+
+    @app.get("/api/v1/report/growth")
+    def api_report_growth(
+        db: Annotated[DatabaseClient, Depends(get_db)],
+        continent: ContinentQuery = None,
+        country: CountryQuery = None,
+        product_line: ProductLineQuery = None,
+    ) -> dict[str, Any]:
+        return queries.get_growth_analytics(
+            db,
+            continent=continent.value if continent else None,
+            country=country,
+            product_line=product_line,
+        )
 
     return app
 
