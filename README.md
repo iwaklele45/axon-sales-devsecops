@@ -53,8 +53,8 @@ make gate
 # 5. Deploy hardening check
 make verify-deploy
 
-# 6. Run the hardened staging stack (copy .env.example to .env first)
-cp .env.example .env
+# 6. Run the hardened staging stack (generates .env with random passwords)
+make env
 make up-staging
 make verify-deploy-runtime
 make operate-check

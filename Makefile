@@ -1,4 +1,4 @@
-.PHONY: baseline venv test scan gate gate-dev verify-deploy verify-deploy-runtime verify-release up-staging up-monitoring down operate-check evidence
+.PHONY: env baseline venv test scan gate gate-dev verify-deploy verify-deploy-runtime verify-release up-staging up-monitoring down operate-check evidence
 
 PYTHON := $(shell command -v python3.12 || command -v python3)
 VENV_BIN := .venv/bin
@@ -6,6 +6,9 @@ ENV ?= staging
 
 baseline:
 	./scripts/record_baseline.sh
+
+env:
+	./scripts/bootstrap_env.sh
 
 venv:
 	$(PYTHON) -m venv .venv

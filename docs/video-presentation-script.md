@@ -21,7 +21,7 @@ Panduan rekam video presentasi mata kuliah **DevSecOps** untuk proyek **AXON Sal
    Untuk menjalankan pipeline tanpa PR, gunakan tombol **Run workflow** (`workflow_dispatch`) pada branch `develop`.
 2. Nyalakan stack:
    ```bash
-   cp .env.example .env      # isi password lokal
+   make env                  # membuat .env dengan password acak
    make up-monitoring
    make operate-check
    ```
