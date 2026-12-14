@@ -3,16 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Axon Sales Analytics — DevSecOps Dashboard</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+  <title>AXON Classical Cars : Analysis Report — DevSecOps Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <script src="/static/app.js?v=4" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <div>
-        <h1>Axon Sales Analytics</h1>
-        <p class="subtitle">Classic Models BI API &amp; Hardened Runtime Dashboard</p>
+      <div class="brand">
+        <svg class="brand-icon" aria-hidden="true" viewBox="0 0 64 32" width="52" height="26">
+          <path d="M8 22h48l-4-8-10-6H22l-9 6-5 8z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="18" cy="23" r="4.5" fill="currentColor"/>
+          <circle cx="46" cy="23" r="4.5" fill="currentColor"/>
+        </svg>
+        <div>
+          <h1>AXON Classical Cars : Analysis Report</h1>
+          <p class="subtitle">Classic Models BI Analytics &amp; Hardened DevSecOps Runtime</p>
+        </div>
       </div>
       <div class="status-group" aria-live="polite">
         <span id="env-badge" class="badge">env: loading...</span>
@@ -22,115 +29,305 @@
   </header>
 
   <main class="container">
-    <section aria-labelledby="kpi-heading" class="section">
-      <h2 id="kpi-heading">Sales KPI Overview</h2>
-      <div class="kpi-grid" id="kpi-grid">
-        <article class="kpi-card"><h3>Customers</h3><p id="kpi-customers">-</p></article>
-        <article class="kpi-card"><h3>Total Orders</h3><p id="kpi-orders">-</p></article>
-        <article class="kpi-card"><h3>Shipped Orders</h3><p id="kpi-shipped">-</p></article>
-        <article class="kpi-card"><h3>Total Payments</h3><p id="kpi-payments">-</p></article>
-        <article class="kpi-card"><h3>Products</h3><p id="kpi-products">-</p></article>
-        <article class="kpi-card"><h3>Product Lines</h3><p id="kpi-lines">-</p></article>
-      </div>
-    </section>
-
     <section aria-labelledby="controls-heading" class="section controls-panel">
-      <h2 id="controls-heading">Interactive Filters</h2>
+      <div class="controls-top">
+        <h2 id="controls-heading" class="panel-heading">Report Slicers</h2>
+        <div class="continent-slicer" role="group" aria-label="Continent filter">
+          <button type="button" class="pill-btn" data-continent="" aria-pressed="true">All Continents</button>
+          <button type="button" class="pill-btn" data-continent="Africa" aria-pressed="false">Africa</button>
+          <button type="button" class="pill-btn" data-continent="Asia" aria-pressed="false">Asia</button>
+          <button type="button" class="pill-btn" data-continent="Europe" aria-pressed="false">Europe</button>
+          <button type="button" class="pill-btn" data-continent="North America" aria-pressed="false">North America</button>
+          <button type="button" class="pill-btn" data-continent="Oceania" aria-pressed="false">Oceania</button>
+        </div>
+      </div>
+
       <form id="filter-form" class="filter-form">
         <div class="field">
-          <label for="year-select">Payment Year</label>
-          <select id="year-select" name="year">
-            <option value="">All Years</option>
-            <option value="2003">2003</option>
-            <option value="2004">2004</option>
-            <option value="2005">2005</option>
-          </select>
+          <label for="year-select">Year</label>
+          <div class="select-wrap">
+            <select id="year-select" name="year">
+              <option value="">All</option>
+              <option value="2003">2003</option>
+              <option value="2004">2004</option>
+              <option value="2005">2005</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="country-select">Country</label>
+          <div class="select-wrap">
+            <select id="country-select" name="country">
+              <option value="">All</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="line-select">Product Line</label>
+          <div class="select-wrap">
+            <select id="line-select" name="product_line">
+              <option value="">All</option>
+              <option value="Classic Cars">Classic Cars</option>
+              <option value="Motorcycles">Motorcycles</option>
+              <option value="Planes">Planes</option>
+              <option value="Ships">Ships</option>
+              <option value="Trains">Trains</option>
+              <option value="Trucks and Buses">Trucks and Buses</option>
+              <option value="Vintage Cars">Vintage Cars</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <label for="status-select">Order Status</label>
-          <select id="status-select" name="status">
-            <option value="On Hold">On Hold</option>
-            <option value="Shipped">Shipped</option>
-            <option value="In Process">In Process</option>
-            <option value="Disputed">Disputed</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
+          <div class="select-wrap">
+            <select id="status-select" name="status">
+              <option value="On Hold">On Hold</option>
+              <option value="Shipped">Shipped</option>
+              <option value="In Process">In Process</option>
+              <option value="Disputed">Disputed</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
         </div>
-        <button type="submit" class="btn-primary">Refresh Data</button>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Apply Filters</button>
+          <button type="button" id="reset-filters-btn" class="btn-secondary">Reset</button>
+        </div>
       </form>
       <p id="error-banner" class="error-banner" role="alert" hidden></p>
     </section>
 
-    <section class="grid-two section">
-      <div class="card">
-        <div tabindex="0" role="region" aria-labelledby="monthly-caption" class="table-wrapper">
-          <table class="data-table table-monthly">
-            <caption id="monthly-caption">Monthly Payments Breakdown</caption>
-            <thead>
-              <tr>
-                <th scope="col">Year</th>
-                <th scope="col">Month</th>
-                <th scope="col">Total Amount</th>
-                <th scope="col">Payments</th>
-              </tr>
-            </thead>
-            <tbody id="monthly-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div tabindex="0" role="region" aria-labelledby="tiers-caption" class="table-wrapper">
-          <table class="data-table table-tiers">
-            <caption id="tiers-caption">Customer Credit Limit Tiers</caption>
-            <thead>
-              <tr>
-                <th scope="col">Tier</th>
-                <th scope="col">Customers</th>
-                <th scope="col">Avg Credit Limit</th>
-              </tr>
-            </thead>
-            <tbody id="tiers-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="section card">
-      <div tabindex="0" role="region" aria-labelledby="products-caption" class="table-wrapper">
-        <table class="data-table table-products">
-          <caption id="products-caption">Top 10 Products by Quantity Ordered</caption>
-          <thead>
-            <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Product Name</th>
-              <th scope="col">Product Line</th>
-              <th scope="col">Quantity</th>
-              <th scope="col">Revenue</th>
-            </tr>
-          </thead>
-          <tbody id="products-tbody"></tbody>
-        </table>
+    <section aria-labelledby="kpi-heading" class="section">
+      <h2 id="kpi-heading" class="visually-hidden">Key Performance Indicators</h2>
+      <div class="kpi-grid" id="kpi-grid">
+        <article class="kpi-card kpi-highlight">
+          <p class="kpi-value" id="kpi-sales">-</p>
+          <h3>Total Sales</h3>
+        </article>
+        <article class="kpi-card kpi-highlight">
+          <p class="kpi-value" id="kpi-profit">-</p>
+          <h3>Total Profit</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-customers">-</p>
+          <h3>Total Customers</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-employees">-</p>
+          <h3>Total Employees</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-orders">-</p>
+          <h3>Total Orders</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-shipped">-</p>
+          <h3>Shipped Orders</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-products">-</p>
+          <h3>Total Products</h3>
+        </article>
+        <article class="kpi-card">
+          <p class="kpi-value" id="kpi-payments">-</p>
+          <h3>Payments Collected</h3>
+        </article>
       </div>
     </section>
 
-    <section class="section card">
-      <div tabindex="0" role="region" aria-labelledby="orders-caption" class="table-wrapper">
-        <table class="data-table table-orders">
-          <caption id="orders-caption">Orders by Selected Status</caption>
-          <thead>
-            <tr>
-              <th scope="col">Order #</th>
-              <th scope="col">Customer</th>
-              <th scope="col">Order Date</th>
-              <th scope="col">Status</th>
-              <th scope="col">Items</th>
-              <th scope="col">Total Price</th>
-            </tr>
-          </thead>
-          <tbody id="orders-tbody"></tbody>
-        </table>
+    <section class="section tabs-section" aria-label="Report Pages">
+      <div class="tablist" role="tablist" aria-label="AXON Analysis Report Pages">
+        <button type="button" role="tab" id="tab-overview" aria-selected="true" tabindex="0" data-panel="panel-overview">
+          1. Overview &amp; Geography
+        </button>
+        <button type="button" role="tab" id="tab-products" aria-selected="false" tabindex="-1" data-panel="panel-products">
+          2. Products, Orders &amp; Vendors
+        </button>
+        <button type="button" role="tab" id="tab-growth" aria-selected="false" tabindex="-1" data-panel="panel-growth">
+          3. Growth &amp; Operations
+        </button>
+      </div>
+
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+        <div class="panel-body">
+          <div class="grid-two">
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Customers by Continent</figcaption>
+              <div class="donut-layout">
+                <div id="chart-continent-donut" class="chart-host"></div>
+                <ul id="legend-continent" class="legend-list"></ul>
+              </div>
+              <p id="caption-continent" class="chart-note"></p>
+            </figure>
+
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Top 5 Countries by Sale</figcaption>
+              <div id="chart-top-countries" class="chart-host"></div>
+              <p id="caption-top-countries" class="chart-note"></p>
+            </figure>
+          </div>
+
+          <div class="grid-two section-gap">
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Sales &amp; Profit by Year</figcaption>
+              <div id="chart-sales-year" class="chart-host"></div>
+              <div class="legend-inline">
+                <span class="dot dot-sales">Sales</span>
+                <span class="dot dot-profit">Profit</span>
+              </div>
+              <p id="caption-sales-year" class="chart-note"></p>
+            </figure>
+
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Customers by Country (Top 6)</figcaption>
+              <div class="donut-layout">
+                <div id="chart-country-donut" class="chart-host"></div>
+                <ul id="legend-country" class="legend-list"></ul>
+              </div>
+              <p id="caption-country" class="chart-note"></p>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>
+        <div class="panel-body">
+          <div class="grid-two">
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Order by Month</figcaption>
+              <div id="chart-orders-month" class="chart-host"></div>
+              <p id="caption-orders-month" class="chart-note"></p>
+            </figure>
+
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Sales by Product Line</figcaption>
+              <div id="chart-product-lines" class="chart-host"></div>
+              <p id="caption-product-lines" class="chart-note"></p>
+            </figure>
+          </div>
+
+          <div class="grid-two section-gap">
+            <figure class="card chart-card">
+              <figcaption class="chart-title">Top 5 Vendors by Sale</figcaption>
+              <div id="chart-top-vendors" class="chart-host"></div>
+              <p id="caption-top-vendors" class="chart-note"></p>
+            </figure>
+
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="products-caption" class="table-wrapper">
+                <table class="data-table table-products">
+                  <caption id="products-caption">Top 10 Products by Sales</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Product Name</th>
+                      <th scope="col">Product Line</th>
+                      <th scope="col">Quantity</th>
+                      <th scope="col">Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody id="products-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-growth" role="tabpanel" aria-labelledby="tab-growth" hidden>
+        <div class="panel-body">
+          <div class="grid-two">
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="yoy-caption" class="table-wrapper">
+                <table class="data-table table-yoy">
+                  <caption id="yoy-caption">Year-over-Year (YoY) Sales Growth</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Year</th>
+                      <th scope="col">Sales</th>
+                      <th scope="col">Previous Year</th>
+                      <th scope="col">YoY Growth (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="yoy-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="tiers-caption" class="table-wrapper">
+                <table class="data-table table-tiers">
+                  <caption id="tiers-caption">Customer Credit Limit Tiers</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tier</th>
+                      <th scope="col">Customers</th>
+                      <th scope="col">Avg Credit Limit</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tiers-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-two section-gap">
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="mom-caption" class="table-wrapper">
+                <table class="data-table table-mom">
+                  <caption id="mom-caption">Month-over-Month (MoM) Growth Rate</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Year</th>
+                      <th scope="col">Month</th>
+                      <th scope="col">Sales</th>
+                      <th scope="col">Prev Month</th>
+                      <th scope="col">MoM Growth (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mom-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div tabindex="0" role="region" aria-labelledby="monthly-caption" class="table-wrapper">
+                <table class="data-table table-monthly">
+                  <caption id="monthly-caption">Monthly Payments Collected</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Year</th>
+                      <th scope="col">Month</th>
+                      <th scope="col">Total Amount</th>
+                      <th scope="col">Payments</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthly-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-gap card">
+            <div tabindex="0" role="region" aria-labelledby="orders-caption" class="table-wrapper">
+              <table class="data-table table-orders">
+                <caption id="orders-caption">Orders by Selected Status</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Order #</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Order Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Items</th>
+                    <th scope="col">Total Price</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
